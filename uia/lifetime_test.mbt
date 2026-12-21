@@ -13,7 +13,7 @@ test "HRESULT preserves signed bits and names UIA errors" {
 ///|
 fn expect_com_error(f : () -> Unit raise @uia.UiaError) -> Unit raise {
   try f() catch {
-    @uia.ComError(hr~, ..) => assert_true(hr < 0)
+    ComError(hr~, ..) => assert_true(hr < 0)
     err => fail("unexpected error \{err}")
   } noraise {
     _ => fail("expected failure")

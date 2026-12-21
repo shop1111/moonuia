@@ -1,0 +1,25 @@
+name: Windows UI Automation
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: hustcer/setup-moonbit@618b32d610fecdbe9069cefcc01b7bcdb03ede29 # v1.26
+        with:
+          version: latest
+          core-version: latest
+      - run: moon version --all
+      - run: moon fmt --check
+      - run: moon check --target native --deny-warn
+      - run: moon build --target native --release
+      - run: moon test --target native
+      - name: Exercise the Windows desktop provider in a separate process
+        run: ./scripts/integration.ps1 -Release
+      - run: moon package --list

@@ -18,7 +18,7 @@ test "wait probes once even for a zero timeout and stops on success" {
   )
   assert_eq(n, 4)
   try @uia.wait_until(() => false, timeout_ms=0) catch {
-    @uia.Timeout(0) => ()
+    Timeout(0) => ()
     err => fail("\{err}")
   } noraise {
     _ => fail("expected timeout")
@@ -31,14 +31,14 @@ test "wait rejects invalid budgets and propagates provider failures" {
     try
       @uia.wait_until(() => true, timeout_ms=timeout, interval_ms=interval)
     catch {
-      @uia.InvalidArgument(_) => ()
+      InvalidArgument(_) => ()
       err => fail("\{err}")
     } noraise {
       _ => fail("expected invalid argument")
     }
   }
-  try @uia.wait_until(() => raise @uia.NotFound("gone")) catch {
-    @uia.NotFound("gone") => ()
+  try @uia.wait_until(() => raise NotFound("gone")) catch {
+    NotFound("gone") => ()
     err => fail("\{err}")
   } noraise {
     _ => fail("expected not found")
@@ -62,7 +62,7 @@ test "compose conditions without traversing other applications" {
   assert_true(e.wait_for(combined, scope=1, timeout_ms=0).same(e))
   e.wait_gone(no, scope=1, timeout_ms=0)
   try e.unique(no, scope=1) catch {
-    @uia.NotFound(_) => ()
+    NotFound(_) => ()
     err => fail("\{err}")
   } noraise {
     _ => fail("unexpected match")

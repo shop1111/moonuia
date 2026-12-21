@@ -52,7 +52,7 @@ fn main raise {
   assert_true(box.toggle_state() is On)
   assert_false(box.supports(@uia.PatternValue))
   try box.value() catch {
-    @uia.PatternNotSupported(_) => ()
+    PatternNotSupported(_) => ()
     err => fail("unexpected error \{err}")
   } noraise {
     _ => fail("unsupported pattern returned a value")
@@ -79,7 +79,7 @@ fn main raise {
   assert_eq(slider.range_value(), 42.0)
   println("PASS ExpandCollapse and RangeValue")
   try win.unique(@uia.by(name="Apply", control_type=@uia.ControlButton)) catch {
-    @uia.Ambiguous(2) => ()
+    Ambiguous(2) => ()
     err => fail("\{err}")
   } noraise {
     _ => fail("duplicate labels must be ambiguous")

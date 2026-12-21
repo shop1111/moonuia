@@ -252,7 +252,7 @@ fn run_tree(dump_hwnd : Int64) -> Unit raise @uia.UiaError {
   }
   let w = match win {
     Some(w) => w
-    None => raise @uia.NotFound("new Notepad window")
+    None => raise NotFound("new Notepad window")
   }
   println(
     "[4] found window in \{@uia.now_ms() - t0} ms, matched by pid: \{by_pid}",
@@ -307,7 +307,7 @@ fn run_pattern(hwnd : Int64) -> Unit raise @uia.UiaError {
   }
   let doc = match target {
     Some(d) => d
-    None => raise @uia.NotFound("element with ValuePattern")
+    None => raise NotFound("element with ValuePattern")
   }
   println("[5] ValuePattern target: \{describe(doc)}")
   println("[5] value before: \{doc.value().escape()}")
@@ -351,7 +351,7 @@ fn run_invoke(hwnd : Int64, button_name : String) -> Unit raise @uia.UiaError {
   )
   let b = match w.find_first(@uia.TreeScopeDescendants, cond) {
     Some(b) => b
-    None => raise @uia.NotFound("button \{button_name}")
+    None => raise NotFound("button \{button_name}")
   }
   println("[5] invoking: \{describe(b)}")
   let tabs_before = find_by(w, 50019).length()
