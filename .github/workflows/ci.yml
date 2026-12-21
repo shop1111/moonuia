@@ -11,10 +11,18 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: hustcer/setup-moonbit@618b32d610fecdbe9069cefcc01b7bcdb03ede29 # v1.26
-        with:
-          version: latest
-          core-version: latest
+      - name: Install the Windows MoonBit toolchain and core
+        shell: pwsh
+        run: |
+          $root = Join-Path $HOME '.moon'
+          $base = 'https://cli.moonbitlang.com'
+          Invoke-WebRequest "$base/binaries/latest/moonbit-windows-x86_64.zip" -OutFile "$env:RUNNER_TEMP/moon.zip"
+          Invoke-WebRequest "$base/cores/core-latest.zip" -OutFile "$env:RUNNER_TEMP/core.zip"
+          Expand-Archive "$env:RUNNER_TEMP/moon.zip" -DestinationPath $root -Force
+          Expand-Archive "$env:RUNNER_TEMP/core.zip" -DestinationPath "$root/lib" -Force
+          "$root/bin" >> $env:GITHUB_PATH
+          $env:PATH = "$root/bin;$env:PATH"
+          moon -C "$root/lib/core" bundle --warn-list -a --all
       - run: moon version --all
       - run: moon fmt --check
       - run: moon check --target native --deny-warn
