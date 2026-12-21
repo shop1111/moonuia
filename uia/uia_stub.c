@@ -628,3 +628,119 @@ void *moonuia_walk_cached(void *w, void *r, void *cache, int32_t first) {
     : IUIAutomationTreeWalker_GetNextSiblingElementBuildCache(tw, ELEM(r), req, &out);
   return wrap(out, K_ELEM);
 }
+
+
+void moonuia_toggle(void *r) {
+  IUIAutomationTogglePattern *p = (IUIAutomationTogglePattern *)PTR(r);
+  g_last_hr = p ? IUIAutomationTogglePattern_Toggle(p) : E_POINTER;
+}
+
+void moonuia_select(void *r) {
+  IUIAutomationSelectionItemPattern *p = (IUIAutomationSelectionItemPattern *)PTR(r);
+  g_last_hr = p ? IUIAutomationSelectionItemPattern_Select(p) : E_POINTER;
+}
+
+void moonuia_add_to_selection(void *r) {
+  IUIAutomationSelectionItemPattern *p = (IUIAutomationSelectionItemPattern *)PTR(r);
+  g_last_hr = p ? IUIAutomationSelectionItemPattern_AddToSelection(p) : E_POINTER;
+}
+
+void moonuia_remove_from_selection(void *r) {
+  IUIAutomationSelectionItemPattern *p = (IUIAutomationSelectionItemPattern *)PTR(r);
+  g_last_hr = p ? IUIAutomationSelectionItemPattern_RemoveFromSelection(p) : E_POINTER;
+}
+
+void moonuia_expand(void *r) {
+  IUIAutomationExpandCollapsePattern *p = (IUIAutomationExpandCollapsePattern *)PTR(r);
+  g_last_hr = p ? IUIAutomationExpandCollapsePattern_Expand(p) : E_POINTER;
+}
+
+void moonuia_collapse(void *r) {
+  IUIAutomationExpandCollapsePattern *p = (IUIAutomationExpandCollapsePattern *)PTR(r);
+  g_last_hr = p ? IUIAutomationExpandCollapsePattern_Collapse(p) : E_POINTER;
+}
+
+void moonuia_scroll_into_view(void *r) {
+  IUIAutomationScrollItemPattern *p = (IUIAutomationScrollItemPattern *)PTR(r);
+  g_last_hr = p ? IUIAutomationScrollItemPattern_ScrollIntoView(p) : E_POINTER;
+}
+
+int32_t moonuia_is_selected(void *r) {
+  IUIAutomationSelectionItemPattern *p = (IUIAutomationSelectionItemPattern *)PTR(r);
+  BOOL v = 0;
+  g_last_hr = p ? IUIAutomationSelectionItemPattern_get_CurrentIsSelected(p, &v) : E_POINTER;
+  return v;
+}
+
+int32_t moonuia_is_read_only(void *r) {
+  IUIAutomationValuePattern *p = (IUIAutomationValuePattern *)PTR(r);
+  BOOL v = 0;
+  g_last_hr = p ? IUIAutomationValuePattern_get_CurrentIsReadOnly(p, &v) : E_POINTER;
+  return v;
+}
+
+int32_t moonuia_toggle_state(void *r) {
+  IUIAutomationTogglePattern *p = (IUIAutomationTogglePattern *)PTR(r);
+  enum ToggleState v = 0;
+  g_last_hr = p ? IUIAutomationTogglePattern_get_CurrentToggleState(p, &v) : E_POINTER;
+  return v;
+}
+
+int32_t moonuia_expand_state(void *r) {
+  IUIAutomationExpandCollapsePattern *p = (IUIAutomationExpandCollapsePattern *)PTR(r);
+  enum ExpandCollapseState v = 0;
+  g_last_hr = p ? IUIAutomationExpandCollapsePattern_get_CurrentExpandCollapseState(p, &v) : E_POINTER;
+  return v;
+}
+
+int32_t moonuia_window_state(void *r) {
+  IUIAutomationWindowPattern *p = (IUIAutomationWindowPattern *)PTR(r);
+  enum WindowVisualState v = 0;
+  g_last_hr = p ? IUIAutomationWindowPattern_get_CurrentWindowVisualState(p, &v) : E_POINTER;
+  return v;
+}
+
+double moonuia_range_value(void *r) {
+  IUIAutomationRangeValuePattern *p = (IUIAutomationRangeValuePattern *)PTR(r);
+  double v = 0;
+  g_last_hr = p ? IUIAutomationRangeValuePattern_get_CurrentValue(p, &v) : E_POINTER;
+  return v;
+}
+
+double moonuia_range_min(void *r) {
+  IUIAutomationRangeValuePattern *p = (IUIAutomationRangeValuePattern *)PTR(r);
+  double v = 0;
+  g_last_hr = p ? IUIAutomationRangeValuePattern_get_CurrentMinimum(p, &v) : E_POINTER;
+  return v;
+}
+
+double moonuia_range_max(void *r) {
+  IUIAutomationRangeValuePattern *p = (IUIAutomationRangeValuePattern *)PTR(r);
+  double v = 0;
+  g_last_hr = p ? IUIAutomationRangeValuePattern_get_CurrentMaximum(p, &v) : E_POINTER;
+  return v;
+}
+
+void moonuia_set_window_state(void *r, int32_t state) {
+  IUIAutomationWindowPattern *p = (IUIAutomationWindowPattern *)PTR(r);
+  g_last_hr = p ? IUIAutomationWindowPattern_SetWindowVisualState(p, (enum WindowVisualState)state) : E_POINTER;
+}
+
+void moonuia_set_range(void *r, double value) {
+  IUIAutomationRangeValuePattern *p = (IUIAutomationRangeValuePattern *)PTR(r);
+  g_last_hr = p ? IUIAutomationRangeValuePattern_SetValue(p, value) : E_POINTER;
+}
+
+moonbit_string_t moonuia_document_text(void *r, int32_t limit) {
+  IUIAutomationTextPattern *p = (IUIAutomationTextPattern *)PTR(r);
+  IUIAutomationTextRange *range = NULL;
+  BSTR text = NULL;
+  g_last_hr = p ? IUIAutomationTextPattern_get_DocumentRange(p, &range) : E_POINTER;
+  if (SUCCEEDED(g_last_hr)) {
+    g_last_hr = range ? IUIAutomationTextRange_GetText(range, limit, &text) : E_POINTER;
+  }
+  if (range) IUIAutomationTextRange_Release(range);
+  moonbit_string_t s = bstr_to_mbt(text);
+  SysFreeString(text);
+  return s;
+}

@@ -213,3 +213,75 @@ extern "C" fn ffi_walk_cached(
   cache : CacheRequest,
   first : Bool,
 ) -> Element = "moonuia_walk_cached"
+
+///|
+#borrow(p)
+extern "C" fn ffi_toggle(p : Pattern) -> Unit = "moonuia_toggle"
+
+///|
+#borrow(p)
+extern "C" fn ffi_select(p : Pattern) -> Unit = "moonuia_select"
+
+///|
+#borrow(p)
+extern "C" fn ffi_add_to_selection(p : Pattern) -> Unit = "moonuia_add_to_selection"
+
+///|
+#borrow(p)
+extern "C" fn ffi_remove_from_selection(p : Pattern) -> Unit = "moonuia_remove_from_selection"
+
+///|
+#borrow(p)
+extern "C" fn ffi_expand(p : Pattern) -> Unit = "moonuia_expand"
+
+///|
+#borrow(p)
+extern "C" fn ffi_collapse(p : Pattern) -> Unit = "moonuia_collapse"
+
+///|
+#borrow(p)
+extern "C" fn ffi_scroll_into_view(p : Pattern) -> Unit = "moonuia_scroll_into_view"
+
+///|
+#borrow(p)
+extern "C" fn ffi_is_selected(p : Pattern) -> Bool = "moonuia_is_selected"
+
+///|
+#borrow(p)
+extern "C" fn ffi_is_read_only(p : Pattern) -> Bool = "moonuia_is_read_only"
+
+///|
+#borrow(p)
+extern "C" fn ffi_toggle_state(p : Pattern) -> Int32 = "moonuia_toggle_state"
+
+///|
+#borrow(p)
+extern "C" fn ffi_expand_state(p : Pattern) -> Int32 = "moonuia_expand_state"
+
+///|
+#borrow(p)
+extern "C" fn ffi_window_state(p : Pattern) -> Int32 = "moonuia_window_state"
+
+///|
+#borrow(p)
+extern "C" fn ffi_range_value(p : Pattern) -> Double = "moonuia_range_value"
+
+///|
+#borrow(p)
+extern "C" fn ffi_range_min(p : Pattern) -> Double = "moonuia_range_min"
+
+///|
+#borrow(p)
+extern "C" fn ffi_range_max(p : Pattern) -> Double = "moonuia_range_max"
+
+///|
+#borrow(p)
+extern "C" fn ffi_set_window_state(p : Pattern, state : Int32) -> Unit = "moonuia_set_window_state"
+
+///|
+#borrow(p)
+extern "C" fn ffi_set_range(p : Pattern, value : Double) -> Unit = "moonuia_set_range"
+
+///|
+#borrow(p)
+extern "C" fn ffi_document_text(p : Pattern, limit : Int32) -> String = "moonuia_document_text"

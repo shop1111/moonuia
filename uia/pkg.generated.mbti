@@ -1,6 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "shop1111/moonuia/uia"
 
+import {
+  "moonbitlang/core/debug",
+}
+
 // Values
 pub const ControlAppBar : Int32 = 50040
 
@@ -92,7 +96,19 @@ pub const KindElement : Int32 = 0
 
 pub const KindPattern : Int32 = 5
 
+pub const PatternExpandCollapse : Int32 = 10005
+
 pub const PatternInvoke : Int32 = 10000
+
+pub const PatternRangeValue : Int32 = 10003
+
+pub const PatternScrollItem : Int32 = 10017
+
+pub const PatternSelectionItem : Int32 = 10010
+
+pub const PatternText : Int32 = 10014
+
+pub const PatternToggle : Int32 = 10015
 
 pub const PatternValue : Int32 = 10002
 
@@ -219,6 +235,7 @@ type CacheRequest
 type Condition
 
 type Element
+pub fn Element::add_to_selection(Self) -> Unit raise UiaError
 pub fn Element::automation_id(Self) -> String raise UiaError
 pub fn Element::cached_automation_id(Self) -> String raise UiaError
 pub fn Element::cached_class_name(Self) -> String raise UiaError
@@ -230,8 +247,12 @@ pub fn Element::cached_process_id(Self) -> Int32 raise UiaError
 pub fn Element::cached_rect(Self) -> FixedArray[Double] raise UiaError
 pub fn Element::class_name(Self) -> String raise UiaError
 pub fn Element::close_window(Self) -> Unit raise UiaError
+pub fn Element::collapse(Self) -> Unit raise UiaError
 pub fn Element::com_refcount(Self) -> Int32
 pub fn Element::control_type(Self) -> Int32 raise UiaError
+pub fn Element::document_text(Self, max_length? : Int32) -> String raise UiaError
+pub fn Element::expand(Self) -> Unit raise UiaError
+pub fn Element::expand_state(Self) -> ExpandCollapseState raise UiaError
 pub fn Element::find_all(Self, Int32, Condition) -> Array[Self] raise UiaError
 pub fn Element::find_all_cached(Self, Int32, Condition, CacheRequest) -> Array[Self] raise UiaError
 pub fn Element::find_first(Self, Int32, Condition) -> Self? raise UiaError
@@ -243,24 +264,46 @@ pub fn Element::is_enabled(Self, cached? : Bool) -> Bool raise UiaError
 pub fn Element::is_keyboard_focusable(Self, cached? : Bool) -> Bool raise UiaError
 pub fn Element::is_offscreen(Self, cached? : Bool) -> Bool raise UiaError
 pub fn Element::is_password(Self, cached? : Bool) -> Bool raise UiaError
+pub fn Element::is_read_only(Self) -> Bool raise UiaError
 pub fn Element::is_released(Self) -> Bool
+pub fn Element::is_selected(Self) -> Bool raise UiaError
 pub fn Element::localized_control_type(Self, cached? : Bool) -> String raise UiaError
 pub fn Element::name(Self) -> String raise UiaError
 pub fn Element::native_window_handle(Self) -> Int64 raise UiaError
 pub fn Element::process_id(Self) -> Int32 raise UiaError
 pub fn Element::process_name(Self) -> String raise UiaError
 pub fn Element::property(Self, Int32, cached? : Bool) -> PropValue raise UiaError
+pub fn Element::range_max(Self) -> Double raise UiaError
+pub fn Element::range_min(Self) -> Double raise UiaError
+pub fn Element::range_value(Self) -> Double raise UiaError
 pub fn Element::rect(Self) -> FixedArray[Double] raise UiaError
 pub fn Element::release(Self) -> Unit
+pub fn Element::remove_from_selection(Self) -> Unit raise UiaError
 pub fn Element::runtime_id(Self) -> FixedArray[Int32] raise UiaError
 pub fn Element::same(Self, Self) -> Bool
+pub fn Element::scroll_into_view(Self) -> Unit raise UiaError
+pub fn Element::select(Self) -> Unit raise UiaError
 pub fn Element::set_focus(Self) -> Unit raise UiaError
+pub fn Element::set_range_value(Self, Double) -> Unit raise UiaError
 pub fn Element::set_value(Self, String) -> Unit raise UiaError
+pub fn Element::set_window_state(Self, WindowVisualState) -> Unit raise UiaError
+pub fn Element::supports(Self, Int32) -> Bool raise UiaError
+pub fn Element::toggle(Self) -> Unit raise UiaError
+pub fn Element::toggle_state(Self) -> ToggleState raise UiaError
 pub fn Element::unique(Self, Condition, scope? : Int32) -> Self raise UiaError
 pub fn Element::updated_cache(Self, CacheRequest) -> Self raise UiaError
 pub fn Element::value(Self) -> String raise UiaError
 pub fn Element::wait_for(Self, Condition, scope? : Int32, timeout_ms? : Int32, interval_ms? : Int32) -> Self raise UiaError
 pub fn Element::wait_gone(Self, Condition, scope? : Int32, timeout_ms? : Int32, interval_ms? : Int32) -> Unit raise UiaError
+pub fn Element::window_state(Self) -> WindowVisualState raise UiaError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ExpandCollapseState {
+  Collapsed
+  Expanded
+  PartiallyExpanded
+  LeafNode
+}
 
 pub(all) enum PropValue {
   Empty
@@ -282,12 +325,26 @@ pub struct Stats {
 }
 pub impl Show for Stats
 
+#derive(Eq, @debug.Debug)
+pub(all) enum ToggleState {
+  Off
+  On
+  Indeterminate
+}
+
 type Walker
 pub fn Walker::first_child(Self, Element) -> Element? raise UiaError
 pub fn Walker::first_child_cached(Self, Element, CacheRequest) -> Element? raise UiaError
 pub fn Walker::next_sibling(Self, Element) -> Element? raise UiaError
 pub fn Walker::next_sibling_cached(Self, Element, CacheRequest) -> Element? raise UiaError
 pub fn Walker::parent(Self, Element) -> Element? raise UiaError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum WindowVisualState {
+  Normal
+  Maximized
+  Minimized
+}
 
 // Type aliases
 
