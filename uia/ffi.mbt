@@ -173,3 +173,43 @@ extern "C" fn ffi_prop_doubles() -> FixedArray[Double] = "moonuia_prop_doubles"
 
 ///|
 extern "C" fn ffi_prop_double() -> Double = "moonuia_prop_double"
+
+///|
+extern "C" fn ffi_point(x : Int32, y : Int32) -> Element = "moonuia_point"
+
+///|
+extern "C" fn ffi_focused() -> Element = "moonuia_focused"
+
+///|
+#borrow(e)
+extern "C" fn ffi_focus(e : Element) -> Unit = "moonuia_focus"
+
+///|
+extern "C" fn ffi_process_name(pid : Int32) -> String = "moonuia_process_name"
+
+///|
+extern "C" fn ffi_cond_bool(prop : Int32, value : Bool) -> Condition = "moonuia_cond_bool"
+
+///|
+#borrow(a, b)
+extern "C" fn ffi_cond_or(a : Condition, b : Condition) -> Condition = "moonuia_cond_or"
+
+///|
+#borrow(a)
+extern "C" fn ffi_cond_not(a : Condition) -> Condition = "moonuia_cond_not"
+
+///|
+extern "C" fn ffi_view(raw : Bool) -> Walker = "moonuia_view"
+
+///|
+#borrow(e, cache)
+extern "C" fn ffi_update_cache(e : Element, cache : CacheRequest) -> Element = "moonuia_update_cache"
+
+///|
+#borrow(w, e, cache)
+extern "C" fn ffi_walk_cached(
+  w : Walker,
+  e : Element,
+  cache : CacheRequest,
+  first : Bool,
+) -> Element = "moonuia_walk_cached"

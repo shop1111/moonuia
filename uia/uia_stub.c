@@ -231,6 +231,7 @@ static HRESULT get_name(IUIAutomationElement *e, BSTR *b) { return IUIAutomation
 static HRESULT get_aid(IUIAutomationElement *e, BSTR *b) { return IUIAutomationElement_get_CurrentAutomationId(e, b); }
 static HRESULT get_cls(IUIAutomationElement *e, BSTR *b) { return IUIAutomationElement_get_CurrentClassName(e, b); }
 static HRESULT get_fw(IUIAutomationElement *e, BSTR *b) { return IUIAutomationElement_get_CurrentFrameworkId(e, b); }
+static HRESULT get_cfw(IUIAutomationElement *e, BSTR *b) { return IUIAutomationElement_get_CachedFrameworkId(e, b); }
 static HRESULT get_cname(IUIAutomationElement *e, BSTR *b) { return IUIAutomationElement_get_CachedName(e, b); }
 static HRESULT get_caid(IUIAutomationElement *e, BSTR *b) { return IUIAutomationElement_get_CachedAutomationId(e, b); }
 static HRESULT get_ccls(IUIAutomationElement *e, BSTR *b) { return IUIAutomationElement_get_CachedClassName(e, b); }
@@ -250,7 +251,7 @@ static moonbit_string_t call_bstr(void *r, bstr_getter f) {
 // which: 0 name, 1 automation id, 2 class name, 3 framework id; cached = 1 reads the cache.
 moonbit_string_t moonuia_elem_str(void *r, int32_t which, int32_t cached) {
   static const bstr_getter cur[] = {get_name, get_aid, get_cls, get_fw};
-  static const bstr_getter cac[] = {get_cname, get_caid, get_ccls, get_fw};
+  static const bstr_getter cac[] = {get_cname, get_caid, get_ccls, get_cfw};
   return call_bstr(r, cached ? cac[which & 3] : cur[which & 3]);
 }
 
@@ -270,10 +271,10 @@ int64_t moonuia_elem_int(void *r, int32_t which, int32_t cached) {
                        : IUIAutomationElement_get_CurrentControlType(e, &ct);
     return ct;
   case 1:
-    g_last_hr = IUIAutomationElement_get_CurrentProcessId(e, &pid);
+    g_last_hr = cached ? IUIAutomationElement_get_CachedProcessId(e, &pid) : IUIAutomationElement_get_CurrentProcessId(e, &pid);
     return pid;
   case 2:
-    g_last_hr = IUIAutomationElement_get_CurrentNativeWindowHandle(e, &h);
+    g_last_hr = cached ? IUIAutomationElement_get_CachedNativeWindowHandle(e, &h) : IUIAutomationElement_get_CurrentNativeWindowHandle(e, &h);
     return (int64_t)(intptr_t)h;
   }
   g_last_hr = E_INVALIDARG;
@@ -535,3 +536,95 @@ int32_t moonuia_window_close(void *pat) {
 
 // A wrapper holding NULL, used where the API takes an optional COM object.
 void *moonuia_null(void) { return wrap(NULL, K_NONE); }
+
+
+// Desktop entry points and tree views.
+void *moonuia_point(int32_t x, int32_t y) {
+  if (!g_uia) return invalid(K_ELEM);
+  IUIAutomationElement *e = NULL;
+  POINT point = {x, y};
+  g_last_hr = IUIAutomation_ElementFromPoint(g_uia, point, &e);
+  return wrap(e, K_ELEM);
+}
+
+void *moonuia_focused(void) {
+  if (!g_uia) return invalid(K_ELEM);
+  IUIAutomationElement *e = NULL;
+  g_last_hr = IUIAutomation_GetFocusedElement(g_uia, &e);
+  return wrap(e, K_ELEM);
+}
+
+void moonuia_focus(void *r) {
+  g_last_hr = ELEM(r) ? IUIAutomationElement_SetFocus(ELEM(r)) : E_POINTER;
+}
+
+moonbit_string_t moonuia_process_name(int32_t pid) {
+  HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+  WCHAR path[32768];
+  DWORD n = ARRAYSIZE(path);
+  if (!h || !QueryFullProcessImageNameW(h, 0, path, &n)) {
+    g_last_hr = HRESULT_FROM_WIN32(GetLastError());
+    if (h) CloseHandle(h);
+    return moonbit_make_string(0, 0);
+  }
+  CloseHandle(h);
+  DWORD start = n;
+  while (start && path[start-1] != L'\\') --start;
+  moonbit_string_t s = moonbit_make_string(n-start, 0);
+  memcpy(s, path + start, (n-start)*sizeof(WCHAR));
+  g_last_hr = S_OK;
+  return s;
+}
+
+void *moonuia_cond_bool(int32_t prop, int32_t value) {
+  if (!g_uia) return invalid(K_COND);
+  IUIAutomationCondition *c = NULL;
+  VARIANT v;
+  VariantInit(&v);
+  v.vt = VT_BOOL;
+  v.boolVal = value ? VARIANT_TRUE : VARIANT_FALSE;
+  g_last_hr = IUIAutomation_CreatePropertyCondition(g_uia, prop, v, &c);
+  return wrap(c, K_COND);
+}
+
+void *moonuia_cond_or(void *a, void *b) {
+  if (!g_uia || !PTR(a) || !PTR(b)) return invalid(K_COND);
+  IUIAutomationCondition *c = NULL;
+  g_last_hr = IUIAutomation_CreateOrCondition(g_uia, (IUIAutomationCondition *)PTR(a),
+                                             (IUIAutomationCondition *)PTR(b), &c);
+  return wrap(c, K_COND);
+}
+
+void *moonuia_cond_not(void *a) {
+  if (!g_uia || !PTR(a)) return invalid(K_COND);
+  IUIAutomationCondition *c = NULL;
+  g_last_hr = IUIAutomation_CreateNotCondition(g_uia, (IUIAutomationCondition *)PTR(a), &c);
+  return wrap(c, K_COND);
+}
+
+void *moonuia_view(int32_t raw) {
+  if (!g_uia) return invalid(K_WALKER);
+  IUIAutomationTreeWalker *w = NULL;
+  g_last_hr = raw ? IUIAutomation_get_RawViewWalker(g_uia, &w)
+                  : IUIAutomation_get_ContentViewWalker(g_uia, &w);
+  return wrap(w, K_WALKER);
+}
+
+void *moonuia_update_cache(void *r, void *cache) {
+  if (!ELEM(r) || !PTR(cache)) return invalid(K_ELEM);
+  IUIAutomationElement *out = NULL;
+  g_last_hr = IUIAutomationElement_BuildUpdatedCache(ELEM(r),
+                        (IUIAutomationCacheRequest *)PTR(cache), &out);
+  return wrap(out, K_ELEM);
+}
+
+void *moonuia_walk_cached(void *w, void *r, void *cache, int32_t first) {
+  if (!PTR(w) || !ELEM(r) || !PTR(cache)) return invalid(K_ELEM);
+  IUIAutomationTreeWalker *tw = (IUIAutomationTreeWalker *)PTR(w);
+  IUIAutomationCacheRequest *req = (IUIAutomationCacheRequest *)PTR(cache);
+  IUIAutomationElement *out = NULL;
+  g_last_hr = first
+    ? IUIAutomationTreeWalker_GetFirstChildElementBuildCache(tw, ELEM(r), req, &out)
+    : IUIAutomationTreeWalker_GetNextSiblingElementBuildCache(tw, ELEM(r), req, &out);
+  return wrap(out, K_ELEM);
+}

@@ -24,6 +24,9 @@ pub(all) suberror UiaError {
   ComError(op~ : String, hr~ : Int32, message~ : String)
   NotFound(String)
   PatternNotSupported(String)
+  Timeout(Int32)
+  InvalidArgument(String)
+  Ambiguous(Int32)
 }
 
 ///|
@@ -32,6 +35,9 @@ pub impl Show for UiaError with fn output(self, logger) {
     ComError(op~, hr~, message~) =>
       logger.write_string("ComError(\{op}: \{hr_hex(hr)} \{message})")
     NotFound(what) => logger.write_string("NotFound(\{what})")
+    Timeout(ms) => logger.write_string("Timed out after \{ms} ms")
+    InvalidArgument(msg) => logger.write_string("Invalid argument: \{msg}")
+    Ambiguous(n) => logger.write_string("Expected one element, found \{n}")
     PatternNotSupported(what) =>
       logger.write_string("PatternNotSupported(\{what})")
   }
@@ -199,6 +205,9 @@ pub fn stats(kind : Int32) -> Stats {
 
 ///|
 pub fn spawn(cmdline : String) -> Int32 raise UiaError {
+  if cmdline.contains("\u0000") {
+    raise InvalidArgument("NUL in command")
+  }
   let pid = ffi_spawn(cmdline)
   if pid < 0 {
     raise ComError(op="CreateProcessW", hr=-pid, message="Win32 error \{-pid}")
@@ -221,14 +230,14 @@ fn opt(e : Element) -> Element? {
 pub fn root() -> Element raise UiaError {
   let e = ffi_root()
   check("GetRootElement")
-  e
+  require_element(e, "GetRootElement")
 }
 
 ///|
 pub fn from_handle(hwnd : Int64) -> Element raise UiaError {
   let e = ffi_from_handle(hwnd)
   check("ElementFromHandle")
-  e
+  require_element(e, "ElementFromHandle")
 }
 
 ///|
@@ -557,22 +566,4 @@ pub fn Element::close_window(self : Element) -> Unit raise UiaError {
   let p = pattern(self, PatternWindow, "WindowPattern")
   ignore(ffi_window_close(p))
   check("WindowPattern.Close")
-}
-
-///|
-pub fn control_type_name(id : Int32) -> String {
-  let names = [
-    "Button", "Calendar", "CheckBox", "ComboBox", "Edit", "Hyperlink", "Image", "ListItem",
-    "List", "Menu", "MenuBar", "MenuItem", "ProgressBar", "RadioButton", "ScrollBar",
-    "Slider", "Spinner", "StatusBar", "Tab", "TabItem", "Text", "ToolBar", "ToolTip",
-    "Tree", "TreeItem", "Custom", "Group", "Thumb", "DataGrid", "DataItem", "Document",
-    "SplitButton", "Window", "Pane", "Header", "HeaderItem", "Table", "TitleBar",
-    "Separator", "SemanticZoom", "AppBar",
-  ]
-  let i = id - 50000
-  if i >= 0 && i < names.length() {
-    names[i]
-  } else {
-    "Unknown(\{id})"
-  }
 }

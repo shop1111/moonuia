@@ -2,6 +2,88 @@
 package "shop1111/moonuia/uia"
 
 // Values
+pub const ControlAppBar : Int32 = 50040
+
+pub const ControlButton : Int32 = 50000
+
+pub const ControlCalendar : Int32 = 50001
+
+pub const ControlCheckBox : Int32 = 50002
+
+pub const ControlComboBox : Int32 = 50003
+
+pub const ControlCustom : Int32 = 50025
+
+pub const ControlDataGrid : Int32 = 50028
+
+pub const ControlDataItem : Int32 = 50029
+
+pub const ControlDocument : Int32 = 50030
+
+pub const ControlEdit : Int32 = 50004
+
+pub const ControlGroup : Int32 = 50026
+
+pub const ControlHeader : Int32 = 50034
+
+pub const ControlHeaderItem : Int32 = 50035
+
+pub const ControlHyperlink : Int32 = 50005
+
+pub const ControlImage : Int32 = 50006
+
+pub const ControlList : Int32 = 50008
+
+pub const ControlListItem : Int32 = 50007
+
+pub const ControlMenu : Int32 = 50009
+
+pub const ControlMenuBar : Int32 = 50010
+
+pub const ControlMenuItem : Int32 = 50011
+
+pub const ControlPane : Int32 = 50033
+
+pub const ControlProgressBar : Int32 = 50012
+
+pub const ControlRadioButton : Int32 = 50013
+
+pub const ControlScrollBar : Int32 = 50014
+
+pub const ControlSemanticZoom : Int32 = 50039
+
+pub const ControlSeparator : Int32 = 50038
+
+pub const ControlSlider : Int32 = 50015
+
+pub const ControlSpinner : Int32 = 50016
+
+pub const ControlSplitButton : Int32 = 50031
+
+pub const ControlStatusBar : Int32 = 50017
+
+pub const ControlTab : Int32 = 50018
+
+pub const ControlTabItem : Int32 = 50019
+
+pub const ControlTable : Int32 = 50036
+
+pub const ControlText : Int32 = 50020
+
+pub const ControlThumb : Int32 = 50027
+
+pub const ControlTitleBar : Int32 = 50037
+
+pub const ControlToolBar : Int32 = 50021
+
+pub const ControlToolTip : Int32 = 50022
+
+pub const ControlTree : Int32 = 50023
+
+pub const ControlTreeItem : Int32 = 50024
+
+pub const ControlWindow : Int32 = 50032
+
 pub const KindArray : Int32 = 4
 
 pub const KindCondition : Int32 = 1
@@ -24,7 +106,27 @@ pub const PropClassName : Int32 = 30012
 
 pub const PropControlType : Int32 = 30003
 
+pub const PropFrameworkId : Int32 = 30024
+
+pub const PropHasKeyboardFocus : Int32 = 30008
+
+pub const PropHelpText : Int32 = 30013
+
+pub const PropIsContentElement : Int32 = 30017
+
+pub const PropIsControlElement : Int32 = 30016
+
+pub const PropIsEnabled : Int32 = 30010
+
+pub const PropIsKeyboardFocusable : Int32 = 30009
+
+pub const PropIsOffscreen : Int32 = 30022
+
+pub const PropIsPassword : Int32 = 30019
+
 pub const PropIsValuePatternAvailable : Int32 = 30043
+
+pub const PropLocalizedControlType : Int32 = 30004
 
 pub const PropName : Int32 = 30005
 
@@ -44,13 +146,23 @@ pub const TreeScopeSubtree : Int32 = 7
 
 pub fn and_condition(Condition, Condition) -> Condition raise UiaError
 
+pub fn bool_condition(Int32, Bool) -> Condition raise UiaError
+
+pub fn by(name? : String, automation_id? : String, control_type? : Int32, class_name? : String, process_id? : Int32, enabled? : Bool, offscreen? : Bool) -> Condition raise UiaError
+
 pub fn cache_request(Array[Int32]) -> CacheRequest raise UiaError
+
+pub fn content_view_walker() -> Walker raise UiaError
 
 pub fn control_type_name(Int32) -> String
 
 pub fn control_view_walker() -> Walker raise UiaError
 
+pub fn focused_element() -> Element? raise UiaError
+
 pub fn from_handle(Int64) -> Element raise UiaError
+
+pub fn from_point(Int32, Int32) -> Element raise UiaError
 
 pub fn hr_hex(Int32) -> String
 
@@ -60,9 +172,15 @@ pub fn initialize(mta? : Bool, dpi_aware? : Bool) -> Unit raise UiaError
 
 pub fn int_condition(Int32, Int32) -> Condition raise UiaError
 
+pub fn not_condition(Condition) -> Condition raise UiaError
+
 pub fn now_ms() -> Double
 
+pub fn or_condition(Condition, Condition) -> Condition raise UiaError
+
 pub fn private_bytes() -> Int64
+
+pub fn raw_view_walker() -> Walker raise UiaError
 
 pub fn root() -> Element raise UiaError
 
@@ -78,11 +196,20 @@ pub fn true_condition() -> Condition raise UiaError
 
 pub fn uninit() -> Unit
 
+pub fn wait_until(() -> Bool raise UiaError, timeout_ms? : Int32, interval_ms? : Int32) -> Unit raise UiaError
+
+pub fn wait_window(title? : String, process_id? : Int32, timeout_ms? : Int32) -> Element raise UiaError
+
+pub fn windows(title? : String, process_id? : Int32, process? : String) -> Array[Element] raise UiaError
+
 // Errors
 pub(all) suberror UiaError {
   ComError(op~ : String, hr~ : Int32, message~ : String)
   NotFound(String)
   PatternNotSupported(String)
+  Timeout(Int32)
+  InvalidArgument(String)
+  Ambiguous(Int32)
 }
 pub impl Show for UiaError
 
@@ -93,9 +220,14 @@ type Condition
 
 type Element
 pub fn Element::automation_id(Self) -> String raise UiaError
+pub fn Element::cached_automation_id(Self) -> String raise UiaError
 pub fn Element::cached_class_name(Self) -> String raise UiaError
 pub fn Element::cached_control_type(Self) -> Int32 raise UiaError
+pub fn Element::cached_framework_id(Self) -> String raise UiaError
 pub fn Element::cached_name(Self) -> String raise UiaError
+pub fn Element::cached_native_window_handle(Self) -> Int64 raise UiaError
+pub fn Element::cached_process_id(Self) -> Int32 raise UiaError
+pub fn Element::cached_rect(Self) -> FixedArray[Double] raise UiaError
 pub fn Element::class_name(Self) -> String raise UiaError
 pub fn Element::close_window(Self) -> Unit raise UiaError
 pub fn Element::com_refcount(Self) -> Int32
@@ -104,18 +236,31 @@ pub fn Element::find_all(Self, Int32, Condition) -> Array[Self] raise UiaError
 pub fn Element::find_all_cached(Self, Int32, Condition, CacheRequest) -> Array[Self] raise UiaError
 pub fn Element::find_first(Self, Int32, Condition) -> Self? raise UiaError
 pub fn Element::framework_id(Self) -> String raise UiaError
+pub fn Element::has_keyboard_focus(Self, cached? : Bool) -> Bool raise UiaError
+pub fn Element::help_text(Self, cached? : Bool) -> String raise UiaError
 pub fn Element::invoke(Self) -> Unit raise UiaError
+pub fn Element::is_enabled(Self, cached? : Bool) -> Bool raise UiaError
+pub fn Element::is_keyboard_focusable(Self, cached? : Bool) -> Bool raise UiaError
+pub fn Element::is_offscreen(Self, cached? : Bool) -> Bool raise UiaError
+pub fn Element::is_password(Self, cached? : Bool) -> Bool raise UiaError
 pub fn Element::is_released(Self) -> Bool
+pub fn Element::localized_control_type(Self, cached? : Bool) -> String raise UiaError
 pub fn Element::name(Self) -> String raise UiaError
 pub fn Element::native_window_handle(Self) -> Int64 raise UiaError
 pub fn Element::process_id(Self) -> Int32 raise UiaError
+pub fn Element::process_name(Self) -> String raise UiaError
 pub fn Element::property(Self, Int32, cached? : Bool) -> PropValue raise UiaError
 pub fn Element::rect(Self) -> FixedArray[Double] raise UiaError
 pub fn Element::release(Self) -> Unit
 pub fn Element::runtime_id(Self) -> FixedArray[Int32] raise UiaError
 pub fn Element::same(Self, Self) -> Bool
+pub fn Element::set_focus(Self) -> Unit raise UiaError
 pub fn Element::set_value(Self, String) -> Unit raise UiaError
+pub fn Element::unique(Self, Condition, scope? : Int32) -> Self raise UiaError
+pub fn Element::updated_cache(Self, CacheRequest) -> Self raise UiaError
 pub fn Element::value(Self) -> String raise UiaError
+pub fn Element::wait_for(Self, Condition, scope? : Int32, timeout_ms? : Int32, interval_ms? : Int32) -> Self raise UiaError
+pub fn Element::wait_gone(Self, Condition, scope? : Int32, timeout_ms? : Int32, interval_ms? : Int32) -> Unit raise UiaError
 
 pub(all) enum PropValue {
   Empty
@@ -139,7 +284,9 @@ pub impl Show for Stats
 
 type Walker
 pub fn Walker::first_child(Self, Element) -> Element? raise UiaError
+pub fn Walker::first_child_cached(Self, Element, CacheRequest) -> Element? raise UiaError
 pub fn Walker::next_sibling(Self, Element) -> Element? raise UiaError
+pub fn Walker::next_sibling_cached(Self, Element, CacheRequest) -> Element? raise UiaError
 pub fn Walker::parent(Self, Element) -> Element? raise UiaError
 
 // Type aliases
