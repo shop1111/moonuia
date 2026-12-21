@@ -1,5 +1,5 @@
 import {
-  "shop1111/moonuia/uia" @uia,
+  "shop1111/moonuia/uia",
   "moonbitlang/core/env",
   "moonbitlang/core/string",
 }

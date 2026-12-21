@@ -56,7 +56,7 @@ pub fn hr_hex(Int32) -> String
 
 pub fn hr_message(Int32) -> String
 
-pub fn initialize(mta? : Bool) -> Unit raise UiaError
+pub fn initialize(mta? : Bool, dpi_aware? : Bool) -> Unit raise UiaError
 
 pub fn int_condition(Int32, Int32) -> Condition raise UiaError
 
@@ -117,10 +117,13 @@ pub fn Element::same(Self, Self) -> Bool
 pub fn Element::set_value(Self, String) -> Unit raise UiaError
 pub fn Element::value(Self) -> String raise UiaError
 
-pub enum PropValue {
+pub(all) enum PropValue {
   Empty
   Str(String)
   Int(Int64)
+  Float(Double)
+  Ints(FixedArray[Int32])
+  Doubles(FixedArray[Double])
   Other(Int32)
 }
 pub impl Show for PropValue

@@ -14,7 +14,7 @@ fn rect_json(r : FixedArray[Double]) -> Json {
 }
 
 ///|
-fn ints_json(r : FixedArray[Int]) -> Json {
+fn ints_json(r : FixedArray[Int32]) -> Json {
   let a : Array[Json] = []
   for v in r {
     a.push(ToJson::to_json(v))
@@ -32,14 +32,19 @@ fn describe(e : @uia.Element) -> String raise @uia.UiaError {
 
 ///|
 fn run_basic() -> Unit raise @uia.UiaError {
-  @uia.initialize()
+  @uia.initialize(dpi_aware=true)
+  defer @uia.uninit()
   println("[1] CoInitializeEx(MTA) + CoCreateInstance(CLSID_CUIAutomation): OK")
 
   // ---- [3] root + children properties
   let root = @uia.root()
-  println("[3] root: \{describe(root)} framework=\{root.framework_id().escape()} pid=\{root.process_id()}")
+  println(
+    "[3] root: \{describe(root)} framework=\{root.framework_id().escape()} pid=\{root.process_id()}",
+  )
   let kids = root.find_all(@uia.TreeScopeChildren, @uia.true_condition())
-  println("[3] root has \{kids.length()} children (FindAll TreeScope_Children); first 12:")
+  println(
+    "[3] root has \{kids.length()} children (FindAll TreeScope_Children); first 12:",
+  )
   for i, k in kids {
     if i >= 12 {
       break
@@ -49,14 +54,22 @@ fn run_basic() -> Unit raise @uia.UiaError {
   println("[3] VARIANT path on root:")
   println("    Name        -> \{root.property(@uia.PropName)}")
   println("    ControlType -> \{root.property(@uia.PropControlType)}")
-  println("    BoundingRect-> \{root.property(@uia.PropBoundingRectangle)} (VT_ARRAY|VT_R8 = 8197, not converted)")
-  println("    IsValuePatternAvailable -> \{root.property(@uia.PropIsValuePatternAvailable)}")
-  println("[3] UTF-16 round trip: name length (UTF-16 code units) = \{root.name().length()}")
+  println(
+    "    BoundingRect-> \{root.property(@uia.PropBoundingRectangle)} (VT_ARRAY|VT_R8 = 8197, not converted)",
+  )
+  println(
+    "    IsValuePatternAvailable -> \{root.property(@uia.PropIsValuePatternAvailable)}",
+  )
+  println(
+    "[3] UTF-16 round trip: name length (UTF-16 code units) = \{root.name().length()}",
+  )
 
   // ---- [2] refcount / finalizer
   println("[2] lifetime test")
   let fresh = kids[0]
-  println("    COM refcount of a child element held by MoonBit (AddRef/Release probe): \{fresh.com_refcount()}")
+  println(
+    "    COM refcount of a child element held by MoonBit (AddRef/Release probe): \{fresh.com_refcount()}",
+  )
   let before_e = @uia.stats(@uia.KindElement)
   let before_a = @uia.stats(@uia.KindArray)
   let before_c = @uia.stats(@uia.KindCondition)
@@ -74,7 +87,9 @@ fn run_basic() -> Unit raise @uia.UiaError {
   let after_e = @uia.stats(@uia.KindElement)
   let after_a = @uia.stats(@uia.KindArray)
   let after_c = @uia.stats(@uia.KindCondition)
-  println("    \{rounds} rounds of root()+FindAll(children)+name() (chars read \{reads})")
+  println(
+    "    \{rounds} rounds of root()+FindAll(children)+name() (chars read \{reads})",
+  )
   println("    element   before: \{before_e}")
   println("    element   after : \{after_e}")
   println("    array     before: \{before_a}")
@@ -82,7 +97,9 @@ fn run_basic() -> Unit raise @uia.UiaError {
   println("    condition before: \{before_c}")
   println("    condition after : \{after_c}")
   let live_e = after_e.created - after_e.released
-  println("    live elements now (created - released) = \{live_e}; expected = still-referenced elements (root + \{kids.length()} kids) = \{1 + kids.length()}")
+  println(
+    "    live elements now (created - released) = \{live_e}; expected = still-referenced elements (root + \{kids.length()} kids) = \{1 + kids.length()}",
+  )
   println("    private bytes: \{mem0} -> \{mem1} (delta \{mem1 - mem0})")
   // more batches: private bytes should plateau, not grow with the number of rounds
   for batch in 0..<5 {
@@ -94,7 +111,9 @@ fn run_basic() -> Unit raise @uia.UiaError {
       }
     }
     let st = @uia.stats(@uia.KindElement)
-    println("    batch \{batch} (+300 rounds): private bytes \{@uia.private_bytes()}, live elements \{st.created - st.released}")
+    println(
+      "    batch \{batch} (+300 rounds): private bytes \{@uia.private_bytes()}, live elements \{st.created - st.released}",
+    )
   }
 
   // explicit release then finalizer: must not double release
@@ -114,7 +133,9 @@ fn run_basic() -> Unit raise @uia.UiaError {
   }
   explicit()
   let s1 = @uia.stats(@uia.KindElement)
-  println("    explicit release + drop: created +\{s1.created - s0.created}, released +\{s1.released - s0.released}, null_finalized +\{s1.null_finalized - s0.null_finalized} (expect 1/1/1)")
+  println(
+    "    explicit release + drop: created +\{s1.created - s0.created}, released +\{s1.released - s0.released}, null_finalized +\{s1.null_finalized - s0.null_finalized} (expect 1/1/1)",
+  )
 
   // ---- [6] HRESULT mapping
   println("[6] HRESULT -> MoonBit error mapping")
@@ -139,17 +160,21 @@ fn run_basic() -> Unit raise @uia.UiaError {
     err => "\{err}"
   }
   println("    ElementFromHandle(bogus hwnd) -> \{r3}")
-  println("    message for 0x80040201 -> \{@uia.hr_message(0x80040201U.reinterpret_as_int())}")
-  println("    message for 0x80070005 -> \{@uia.hr_message(0x80070005U.reinterpret_as_int())}")
+  println(
+    "    message for 0x80040201 -> \{@uia.hr_message(0x80040201U.reinterpret_as_int())}",
+  )
+  println(
+    "    message for 0x80070005 -> \{@uia.hr_message(0x80070005U.reinterpret_as_int())}",
+  )
 }
 
 ///|
 fn node_json(
   w : @uia.Walker,
   e : @uia.Element,
-  depth : Int,
-  max_depth : Int,
-  count : Ref[Int],
+  depth : Int32,
+  max_depth : Int32,
+  count : Ref[Int32],
 ) -> Json raise @uia.UiaError {
   count.val = count.val + 1
   let ct = e.control_type()
@@ -185,7 +210,8 @@ fn notepad_windows() -> Array[Int64] raise @uia.UiaError {
 
 ///|
 fn run_tree(dump_hwnd : Int64) -> Unit raise @uia.UiaError {
-  @uia.initialize()
+  @uia.initialize(dpi_aware=true)
+  defer @uia.uninit()
   if dump_hwnd != 0L {
     dump(@uia.from_handle(dump_hwnd))
     return
@@ -217,7 +243,9 @@ fn run_tree(dump_hwnd : Int64) -> Unit raise @uia.UiaError {
       }
     }
     if win is Some(_) {
-      println("[4] after \{i} polls: no window matched ProcessId=\{pid}; found a new Notepad-class window instead")
+      println(
+        "[4] after \{i} polls: no window matched ProcessId=\{pid}; found a new Notepad-class window instead",
+      )
       break
     }
     @uia.sleep_ms(100)
@@ -226,18 +254,24 @@ fn run_tree(dump_hwnd : Int64) -> Unit raise @uia.UiaError {
     Some(w) => w
     None => raise @uia.NotFound("new Notepad window")
   }
-  println("[4] found window in \{@uia.now_ms() - t0} ms, matched by pid: \{by_pid}")
+  println(
+    "[4] found window in \{@uia.now_ms() - t0} ms, matched by pid: \{by_pid}",
+  )
   dump(w)
 }
 
 ///|
 fn dump(w : @uia.Element) -> Unit raise @uia.UiaError {
-  println("[4] window: \{describe(w)} hwnd=\{w.native_window_handle()} real pid=\{w.process_id()}")
+  println(
+    "[4] window: \{describe(w)} hwnd=\{w.native_window_handle()} real pid=\{w.process_id()}",
+  )
   let walker = @uia.control_view_walker()
   let count = Ref(0)
   let t1 = @uia.now_ms()
   let tree = node_json(walker, w, 0, 3, count)
-  println("[4] ControlView subtree depth<=3: \{count.val} nodes in \{@uia.now_ms() - t1} ms")
+  println(
+    "[4] ControlView subtree depth<=3: \{count.val} nodes in \{@uia.now_ms() - t1} ms",
+  )
   println("HWND=\{w.native_window_handle()}")
   println("JSON-BEGIN")
   println(tree.stringify(indent=2))
@@ -247,7 +281,7 @@ fn dump(w : @uia.Element) -> Unit raise @uia.UiaError {
 ///|
 fn find_by(
   scope_root : @uia.Element,
-  control_type : Int,
+  control_type : Int32,
 ) -> Array[@uia.Element] raise @uia.UiaError {
   scope_root.find_all(
     @uia.TreeScopeDescendants,
@@ -257,14 +291,16 @@ fn find_by(
 
 ///|
 fn run_pattern(hwnd : Int64) -> Unit raise @uia.UiaError {
-  @uia.initialize()
+  @uia.initialize(dpi_aware=true)
+  defer @uia.uninit()
   let w = @uia.from_handle(hwnd)
   println("[5] window: \{describe(w)}")
   // the editing surface: a Document (RichEditD2DPT) or Edit control supporting ValuePattern
   let mut target : @uia.Element? = None
   for ct in [50030, 50004] {
     for e in find_by(w, ct) {
-      if target is None && e.property(@uia.PropIsValuePatternAvailable) is Int(1) {
+      if target is None &&
+        e.property(@uia.PropIsValuePatternAvailable) is Int(1) {
         target = Some(e)
       }
     }
@@ -278,8 +314,12 @@ fn run_pattern(hwnd : Int64) -> Unit raise @uia.UiaError {
   let text = "MoonBit UIA 探针：中文、emoji 🙂、补充平面 𝄞"
   doc.set_value(text)
   let back = doc.value()
-  println("[5] SetValue(\{text.escape()}) then get_CurrentValue -> \{back.escape()}")
-  println("[5] round-trip equal: \{back == text} (UTF-16 units: sent \{text.length()}, read \{back.length()})")
+  println(
+    "[5] SetValue(\{text.escape()}) then get_CurrentValue -> \{back.escape()}",
+  )
+  println(
+    "[5] round-trip equal: \{back == text} (UTF-16 units: sent \{text.length()}, read \{back.length()})",
+  )
   doc.set_value("")
   println("[5] cleared, value now: \{doc.value().escape()}")
 
@@ -302,7 +342,8 @@ fn run_pattern(hwnd : Int64) -> Unit raise @uia.UiaError {
 
 ///|
 fn run_invoke(hwnd : Int64, button_name : String) -> Unit raise @uia.UiaError {
-  @uia.initialize()
+  @uia.initialize(dpi_aware=true)
+  defer @uia.uninit()
   let w = @uia.from_handle(hwnd)
   let cond = @uia.and_condition(
     @uia.int_condition(@uia.PropControlType, 50000),
@@ -327,7 +368,8 @@ fn run_invoke(hwnd : Int64, button_name : String) -> Unit raise @uia.UiaError {
 
 ///|
 fn run_close(hwnd : Int64) -> Unit raise @uia.UiaError {
-  @uia.initialize()
+  @uia.initialize(dpi_aware=true)
+  defer @uia.uninit()
   let w = @uia.from_handle(hwnd)
   w.close_window()
   println("[5] WindowPattern.Close OK")
@@ -343,11 +385,22 @@ fn run_close(hwnd : Int64) -> Unit raise @uia.UiaError {
 
 ///|
 fn run_perf(scope_hwnd : Int64) -> Unit raise @uia.UiaError {
-  @uia.initialize()
-  let base = if scope_hwnd == 0L { @uia.root() } else { @uia.from_handle(scope_hwnd) }
-  println("[6] perf scope: \{base.name().escape()} (\{@uia.control_type_name(base.control_type())})")
+  @uia.initialize(dpi_aware=true)
+  defer @uia.uninit()
+  let base = if scope_hwnd == 0L {
+    @uia.root()
+  } else {
+    @uia.from_handle(scope_hwnd)
+  }
+  println(
+    "[6] perf scope: \{base.name().escape()} (\{@uia.control_type_name(base.control_type())})",
+  )
   let cond = @uia.true_condition()
-  let req = @uia.cache_request([@uia.PropName, @uia.PropControlType, @uia.PropClassName])
+  let req = @uia.cache_request([
+    @uia.PropName,
+    @uia.PropControlType,
+    @uia.PropClassName,
+  ])
   for round in 0..<3 {
     let t0 = @uia.now_ms()
     let all = base.find_all(@uia.TreeScopeSubtree, cond)
@@ -355,23 +408,34 @@ fn run_perf(scope_hwnd : Int64) -> Unit raise @uia.UiaError {
     let mut chars = 0
     for e in all {
       // tolerate elements that vanish mid-walk
-      chars = chars + (try { e.name().length() + e.class_name().length() + e.control_type() % 2 } catch { _ => 0 })
+      chars = chars +
+        (try
+          e.name().length() + e.class_name().length() + e.control_type() % 2
+        catch {
+          _ => 0
+        })
     }
     let t2 = @uia.now_ms()
     let cached = base.find_all_cached(@uia.TreeScopeSubtree, cond, req)
     let t3 = @uia.now_ms()
     let mut chars2 = 0
     for e in cached {
-      chars2 = chars2 + e.cached_name().length() + e.cached_class_name().length() + e.cached_control_type() % 2
+      chars2 = chars2 +
+        e.cached_name().length() +
+        e.cached_class_name().length() +
+        e.cached_control_type() % 2
     }
     let t4 = @uia.now_ms()
-    println("    round \{round}: FindAll \{all.length()} elems \{t1 - t0} ms + 3 current props each \{t2 - t1} ms = \{t2 - t0} ms | FindAllBuildCache \{cached.length()} elems \{t3 - t2} ms + 3 cached props \{t4 - t3} ms = \{t4 - t2} ms (chars \{chars}/\{chars2})")
+    println(
+      "    round \{round}: FindAll \{all.length()} elems \{t1 - t0} ms + 3 current props each \{t2 - t1} ms = \{t2 - t0} ms | FindAllBuildCache \{cached.length()} elems \{t3 - t2} ms + 3 cached props \{t4 - t3} ms = \{t4 - t2} ms (chars \{chars}/\{chars2})",
+    )
   }
 }
 
 ///|
 fn run_count() -> Unit raise @uia.UiaError {
-  @uia.initialize()
+  @uia.initialize(dpi_aware=true)
+  defer @uia.uninit()
   let root = @uia.root()
   let cond = @uia.true_condition()
   let whole = root.find_all(@uia.TreeScopeSubtree, cond).length()
@@ -381,7 +445,9 @@ fn run_count() -> Unit raise @uia.UiaError {
     println("    top-level #\{i}: \{n} elements")
     sum = sum + n
   }
-  println("[6] root FindAll(Subtree) = \{whole}; 1 + sum over top-level windows = \{sum}")
+  println(
+    "[6] root FindAll(Subtree) = \{whole}; 1 + sum over top-level windows = \{sum}",
+  )
 }
 
 ///|

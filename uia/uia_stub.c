@@ -1,4 +1,4 @@
-// moonuia probe: Windows UI Automation (COM) client stub for the MoonBit C backend.
+// moonuia: Windows UI Automation (COM) client stub for the MoonBit C backend.
 // Plain C via COBJMACROS; no C++ needed. Every COM pointer handed to MoonBit is
 // wrapped in an external object whose finalizer calls Release exactly once.
 #ifndef UNICODE
@@ -25,36 +25,42 @@ static const CLSID moonuia_CLSID_CUIAutomation = {
 static const IID moonuia_IID_IUIAutomation = {
   0x30cbe57d, 0xd9d0, 0x452a, {0xab, 0x13, 0x7a, 0xc5, 0xac, 0x48, 0x25, 0xee}};
 
-enum { K_ELEM, K_COND, K_WALKER, K_CACHE, K_ARRAY, K_PATTERN, K_COUNT };
+enum { K_ELEM, K_COND, K_WALKER, K_CACHE, K_ARRAY, K_PATTERN, K_NONE, K_COUNT };
 
-typedef struct {
+// Every wrapper belongs to the creating COM apartment. Keep a non-owning list
+// so shutdown can invalidate escaped objects before releasing the UIA client.
+typedef struct moonuia_ref {
   IUnknown *p;
   int32_t kind;
+  struct moonuia_ref *prev, *next;
 } moonuia_ref;
 
-static IUIAutomation *g_uia = NULL;
-static int g_com_alive = 0;
-static __declspec(thread) HRESULT g_last_hr = S_OK;
-static int64_t g_created[K_COUNT], g_released[K_COUNT], g_zero[K_COUNT],
+#define TLS __declspec(thread)
+static TLS IUIAutomation *g_uia;
+static TLS moonuia_ref *g_live;
+static TLS int g_depth, g_mta;
+static TLS VARIANT g_var;
+static TLS HRESULT g_last_hr;
+static TLS int64_t g_created[K_COUNT], g_released[K_COUNT], g_zero[K_COUNT],
   g_null_final[K_COUNT], g_after_uninit[K_COUNT];
 
-static void moonuia_ref_finalize(void *self) {
-  moonuia_ref *r = (moonuia_ref *)self;
-  if (r->p == NULL) {
-    // Already released explicitly (or never held anything): nothing to do.
-    g_null_final[r->kind]++;
-    return;
-  }
-  if (!g_com_alive) {
-    // COM is gone; calling Release now would touch freed proxies. Leak at exit.
-    g_after_uninit[r->kind]++;
-    r->p = NULL;
-    return;
-  }
-  ULONG n = IUnknown_Release(r->p);
+void moonuia_release(void *self) {
+  moonuia_ref *r = self;
+  IUnknown *p = r->p;
+  if (!p) return;
   r->p = NULL;
+  if (r->prev) r->prev->next = r->next;
+  else g_live = r->next;
+  if (r->next) r->next->prev = r->prev;
+  r->next = r->prev = NULL;
   g_released[r->kind]++;
-  if (n == 0) g_zero[r->kind]++;
+  if (IUnknown_Release(p) == 0) g_zero[r->kind]++;
+}
+
+static void moonuia_ref_finalize(void *self) {
+  moonuia_ref *r = self;
+  if (!r->p) g_null_final[r->kind]++;
+  else moonuia_release(r);
 }
 
 static moonuia_ref *wrap(void *p, int32_t kind) {
@@ -62,9 +68,22 @@ static moonuia_ref *wrap(void *p, int32_t kind) {
     moonuia_ref_finalize, sizeof(moonuia_ref));
   r->p = (IUnknown *)p;
   r->kind = kind;
-  if (p) g_created[kind]++;
+  r->prev = r->next = NULL;
+  if (p) {
+    g_created[kind]++;
+    r->next = g_live;
+    if (g_live) g_live->prev = r;
+    g_live = r;
+  }
   return r;
 }
+
+static void *invalid(int kind) {
+  g_last_hr = g_uia ? E_POINTER : CO_E_NOTINITIALIZED;
+  return wrap(NULL, kind);
+}
+
+#define PTR(r) (((moonuia_ref *)(r))->p)
 
 #define ELEM(r) ((IUIAutomationElement *)((moonuia_ref *)(r))->p)
 
@@ -81,33 +100,35 @@ static BSTR mbt_to_bstr(moonbit_string_t s) {
 
 // ---------------------------------------------------------------- lifecycle
 
-int32_t moonuia_init(int32_t mta) {
-  // Without this, a DPI-unaware process gets BoundingRectangle values virtualized to
-  // 96 DPI (e.g. scaled by 1/1.25 at 125%), which disagree with every other UIA tool.
-  // Ignored (returns FALSE) if awareness was already set, e.g. by a manifest.
-  SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+int32_t moonuia_init(int32_t mta, int32_t dpi) {
+  if (g_depth) {
+    if (g_mta != mta) return RPC_E_CHANGED_MODE;
+    g_depth++;
+    return S_OK;
+  }
+  if (dpi) SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
   HRESULT hr = CoInitializeEx(NULL, mta ? COINIT_MULTITHREADED : COINIT_APARTMENTTHREADED);
   if (FAILED(hr)) return hr;
-  g_com_alive = 1;
   hr = CoCreateInstance(&moonuia_CLSID_CUIAutomation, NULL, CLSCTX_INPROC_SERVER,
                         &moonuia_IID_IUIAutomation, (void **)&g_uia);
+  if (FAILED(hr)) CoUninitialize();
+  else { g_depth = 1; g_mta = mta; }
   return hr;
 }
 
 void moonuia_uninit(void) {
-  if (g_uia) {
-    IUIAutomation_Release(g_uia);
-    g_uia = NULL;
-  }
-  if (g_com_alive) {
-    CoUninitialize();
-    g_com_alive = 0;
-  }
+  if (!g_depth || --g_depth) return;
+  VariantClear(&g_var);
+  while (g_live) moonuia_release(g_live);
+  IUIAutomation_Release(g_uia);
+  g_uia = NULL;
+  CoUninitialize();
 }
 
 int32_t moonuia_last_hr(void) { return g_last_hr; }
 
 int64_t moonuia_stat(int32_t which, int32_t kind) {
+  if (kind < 0 || kind >= K_COUNT) return -1;
   switch (which) {
   case 0: return g_created[kind];
   case 1: return g_released[kind];
@@ -133,14 +154,14 @@ moonbit_string_t moonuia_hr_message(int32_t hr) {
 // ---------------------------------------------------------------- misc helpers
 
 double moonuia_now_ms(void) {
-  static LARGE_INTEGER freq;
+  static TLS LARGE_INTEGER freq;
   LARGE_INTEGER now;
   if (freq.QuadPart == 0) QueryPerformanceFrequency(&freq);
   QueryPerformanceCounter(&now);
   return (double)now.QuadPart * 1000.0 / (double)freq.QuadPart;
 }
 
-void moonuia_sleep_ms(int32_t ms) { Sleep((DWORD)ms); }
+void moonuia_sleep_ms(int32_t ms) { if (ms > 0) Sleep((DWORD)ms); }
 
 int64_t moonuia_private_bytes(void) {
   PROCESS_MEMORY_COUNTERS_EX pmc;
@@ -155,6 +176,7 @@ int64_t moonuia_private_bytes(void) {
 int32_t moonuia_spawn(moonbit_string_t cmdline) {
   int32_t n = Moonbit_array_length(cmdline);
   WCHAR *buf = (WCHAR *)malloc(((size_t)n + 1) * sizeof(WCHAR));
+  if (!buf) return -ERROR_OUTOFMEMORY;
   memcpy(buf, cmdline, (size_t)n * sizeof(WCHAR));
   buf[n] = 0;
   STARTUPINFOW si;
@@ -162,8 +184,9 @@ int32_t moonuia_spawn(moonbit_string_t cmdline) {
   memset(&si, 0, sizeof(si));
   si.cb = sizeof(si);
   BOOL ok = CreateProcessW(NULL, buf, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi);
+  DWORD err = ok ? 0 : GetLastError();
   free(buf);
-  if (!ok) return -(int32_t)GetLastError();
+  if (!ok) return -(int32_t)err;
   CloseHandle(pi.hThread);
   CloseHandle(pi.hProcess);
   return (int32_t)pi.dwProcessId;
@@ -178,6 +201,7 @@ void *moonuia_root(void) {
 }
 
 void *moonuia_from_handle(int64_t hwnd) {
+  if (!g_uia) return invalid(K_ELEM);
   IUIAutomationElement *e = NULL;
   g_last_hr = IUIAutomation_ElementFromHandle(g_uia, (UIA_HWND)(intptr_t)hwnd, &e);
   return wrap(e, K_ELEM);
@@ -185,16 +209,6 @@ void *moonuia_from_handle(int64_t hwnd) {
 
 int32_t moonuia_is_null(void *r) { return ((moonuia_ref *)r)->p == NULL; }
 
-// Deterministic early release; the finalizer then sees NULL and does nothing.
-void moonuia_release(void *r) {
-  moonuia_ref *ref = (moonuia_ref *)r;
-  if (ref->p && g_com_alive) {
-    ULONG n = IUnknown_Release(ref->p);
-    g_released[ref->kind]++;
-    if (n == 0) g_zero[ref->kind]++;
-  }
-  ref->p = NULL;
-}
 
 // COM refcount as seen by AddRef/Release (diagnostic only).
 int32_t moonuia_refcount(void *r) {
@@ -283,33 +297,51 @@ double *moonuia_elem_rect(void *r, int32_t cached) {
   return out;
 }
 
-// SAFEARRAY(VT_I4) -> FixedArray[Int]
-int32_t *moonuia_elem_runtime_id(void *r) {
-  SAFEARRAY *sa = NULL;
-  IUIAutomationElement *e = ELEM(r);
-  if (!e) {
-    g_last_hr = E_POINTER;
-    return moonbit_make_int32_array(0, 0);
+// Only accept a single vector with the requested element width. Return a
+// valid empty MoonBit array on failure; the caller checks the HRESULT.
+static void *copy_vector(SAFEARRAY *sa, int doubles) {
+  int width = doubles ? sizeof(double) : sizeof(int32_t);
+  LONG lo, hi;
+  int32_t n = 0;
+  void *data = NULL;
+  if (sa && SUCCEEDED(g_last_hr)) {
+    if (SafeArrayGetDim(sa) != 1 || SafeArrayGetElemsize(sa) != (UINT)width)
+      g_last_hr = E_INVALIDARG;
+    if (SUCCEEDED(g_last_hr)) g_last_hr = SafeArrayGetLBound(sa, 1, &lo);
+    if (SUCCEEDED(g_last_hr)) g_last_hr = SafeArrayGetUBound(sa, 1, &hi);
+    if (SUCCEEDED(g_last_hr)) {
+      int64_t size = (int64_t)hi - lo + 1;
+      if (size < 0 || size > 0x0fffffff) g_last_hr = E_INVALIDARG;
+      else if (size) {
+        g_last_hr = SafeArrayAccessData(sa, &data);
+        if (SUCCEEDED(g_last_hr)) n = (int32_t)size;
+      }
+    }
   }
-  g_last_hr = IUIAutomationElement_GetRuntimeId(e, &sa);
-  if (FAILED(g_last_hr) || sa == NULL) return moonbit_make_int32_array(0, 0);
-  LONG lo = 0, hi = -1;
-  SafeArrayGetLBound(sa, 1, &lo);
-  SafeArrayGetUBound(sa, 1, &hi);
-  int32_t n = (int32_t)(hi - lo + 1);
-  int32_t *out = moonbit_make_int32_array(n < 0 ? 0 : n, 0);
-  int *data = NULL;
-  if (n > 0 && SUCCEEDED(SafeArrayAccessData(sa, (void **)&data))) {
-    memcpy(out, data, (size_t)n * sizeof(int32_t));
-    SafeArrayUnaccessData(sa);
+  void *out = doubles ? (void *)moonbit_make_double_array(n, 0.0)
+                      : (void *)moonbit_make_int32_array(n, 0);
+  if (n) {
+    memcpy(out, data, (size_t)n * width);
+    g_last_hr = SafeArrayUnaccessData(sa);
   }
-  SafeArrayDestroy(sa);
   return out;
 }
 
+int32_t *moonuia_elem_runtime_id(void *r) {
+  SAFEARRAY *sa = NULL;
+  g_last_hr = ELEM(r) ? IUIAutomationElement_GetRuntimeId(ELEM(r), &sa) : E_POINTER;
+  int32_t *out = copy_vector(sa, 0);
+  if (sa) SafeArrayDestroy(sa);
+  return out;
+}
+
+int32_t *moonuia_prop_ints(void) { return copy_vector(g_var.parray, 0); }
+double *moonuia_prop_doubles(void) { return copy_vector(g_var.parray, 1); }
+double moonuia_prop_double(void) { return g_var.dblVal; }
+
 // Generic VARIANT path: GetCurrentPropertyValue / GetCachedPropertyValue.
 // Returns the VARTYPE; the converted value is fetched with the two helpers below.
-static __declspec(thread) VARIANT g_var;
+void moonuia_prop_clear(void) { VariantClear(&g_var); }
 
 int32_t moonuia_prop_fetch(void *r, int32_t prop, int32_t cached) {
   VariantClear(&g_var);
@@ -349,12 +381,14 @@ int64_t moonuia_prop_as_int(void) {
 // ---------------------------------------------------------------- conditions
 
 void *moonuia_cond_true(void) {
+  if (!g_uia) return invalid(K_COND);
   IUIAutomationCondition *c = NULL;
   g_last_hr = IUIAutomation_CreateTrueCondition(g_uia, &c);
   return wrap(c, K_COND);
 }
 
 void *moonuia_cond_int(int32_t prop, int32_t value) {
+  if (!g_uia) return invalid(K_COND);
   IUIAutomationCondition *c = NULL;
   VARIANT v;
   VariantInit(&v);
@@ -365,17 +399,20 @@ void *moonuia_cond_int(int32_t prop, int32_t value) {
 }
 
 void *moonuia_cond_str(int32_t prop, moonbit_string_t value) {
+  if (!g_uia) return invalid(K_COND);
   IUIAutomationCondition *c = NULL;
   VARIANT v;
   VariantInit(&v);
   v.vt = VT_BSTR;
   v.bstrVal = mbt_to_bstr(value);
+  if (!v.bstrVal) { g_last_hr = E_OUTOFMEMORY; return wrap(NULL, K_COND); }
   g_last_hr = IUIAutomation_CreatePropertyCondition(g_uia, (PROPERTYID)prop, v, &c);
   VariantClear(&v);
   return wrap(c, K_COND);
 }
 
 void *moonuia_cond_and(void *a, void *b) {
+  if (!g_uia || !PTR(a) || !PTR(b)) return invalid(K_COND);
   IUIAutomationCondition *c = NULL;
   g_last_hr = IUIAutomation_CreateAndCondition(
     g_uia, (IUIAutomationCondition *)((moonuia_ref *)a)->p,
@@ -386,6 +423,7 @@ void *moonuia_cond_and(void *a, void *b) {
 // ---------------------------------------------------------------- search
 
 void *moonuia_find_first(void *r, int32_t scope, void *cond) {
+  if (!ELEM(r) || !PTR(cond)) return invalid(K_ELEM);
   IUIAutomationElement *found = NULL;
   g_last_hr = IUIAutomationElement_FindFirst(
     ELEM(r), (enum TreeScope)scope, (IUIAutomationCondition *)((moonuia_ref *)cond)->p, &found);
@@ -393,6 +431,7 @@ void *moonuia_find_first(void *r, int32_t scope, void *cond) {
 }
 
 void *moonuia_find_all(void *r, int32_t scope, void *cond, void *cache) {
+  if (!ELEM(r) || !PTR(cond) || (!PTR(cache) && ((moonuia_ref *)cache)->kind == K_CACHE)) return invalid(K_ARRAY);
   IUIAutomationElementArray *arr = NULL;
   IUIAutomationCondition *c = (IUIAutomationCondition *)((moonuia_ref *)cond)->p;
   if (cache && ((moonuia_ref *)cache)->p)
@@ -420,6 +459,7 @@ void *moonuia_array_get(void *a, int32_t i) {
 }
 
 void *moonuia_cache_request(int32_t *props, int32_t scope) {
+  if (!g_uia) return invalid(K_CACHE);
   IUIAutomationCacheRequest *req = NULL;
   g_last_hr = IUIAutomation_CreateCacheRequest(g_uia, &req);
   if (SUCCEEDED(g_last_hr)) {
@@ -435,6 +475,7 @@ void *moonuia_cache_request(int32_t *props, int32_t scope) {
 // ---------------------------------------------------------------- tree walker
 
 void *moonuia_control_walker(void) {
+  if (!g_uia) return invalid(K_WALKER);
   IUIAutomationTreeWalker *w = NULL;
   g_last_hr = IUIAutomation_get_ControlViewWalker(g_uia, &w);
   return wrap(w, K_WALKER);
@@ -442,6 +483,7 @@ void *moonuia_control_walker(void) {
 
 // which: 0 parent, 1 first child, 2 next sibling
 void *moonuia_walk(void *w, void *r, int32_t which) {
+  if (!PTR(w) || !ELEM(r)) return invalid(K_ELEM);
   IUIAutomationTreeWalker *tw = (IUIAutomationTreeWalker *)((moonuia_ref *)w)->p;
   IUIAutomationElement *out = NULL;
   switch (which) {
@@ -471,6 +513,7 @@ int32_t moonuia_value_set(void *pat, moonbit_string_t s) {
   IUIAutomationValuePattern *p = (IUIAutomationValuePattern *)((moonuia_ref *)pat)->p;
   if (!p) return g_last_hr = E_POINTER;
   BSTR b = mbt_to_bstr(s);
+  if (!b) return g_last_hr = E_OUTOFMEMORY;
   g_last_hr = IUIAutomationValuePattern_SetValue(p, b);
   SysFreeString(b);
   return g_last_hr;
@@ -491,4 +534,4 @@ int32_t moonuia_window_close(void *pat) {
 }
 
 // A wrapper holding NULL, used where the API takes an optional COM object.
-void *moonuia_null(int32_t kind) { return wrap(NULL, kind); }
+void *moonuia_null(void) { return wrap(NULL, K_NONE); }

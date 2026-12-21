@@ -21,236 +21,88 @@ priv type Pattern
 
 ///|
 pub(all) suberror UiaError {
-  ComError(op~ : String, hr~ : Int, message~ : String)
+  ComError(op~ : String, hr~ : Int32, message~ : String)
   NotFound(String)
   PatternNotSupported(String)
 }
 
 ///|
-pub impl Show for UiaError with output(self, logger) {
+pub impl Show for UiaError with fn output(self, logger) {
   match self {
     ComError(op~, hr~, message~) =>
       logger.write_string("ComError(\{op}: \{hr_hex(hr)} \{message})")
     NotFound(what) => logger.write_string("NotFound(\{what})")
-    PatternNotSupported(what) => logger.write_string("PatternNotSupported(\{what})")
+    PatternNotSupported(what) =>
+      logger.write_string("PatternNotSupported(\{what})")
   }
 }
 
 ///|
-pub const TreeScopeElement : Int = 1
+pub const TreeScopeElement : Int32 = 1
 
 ///|
-pub const TreeScopeChildren : Int = 2
+pub const TreeScopeChildren : Int32 = 2
 
 ///|
-pub const TreeScopeDescendants : Int = 4
+pub const TreeScopeDescendants : Int32 = 4
 
 ///|
-pub const TreeScopeSubtree : Int = 7
+pub const TreeScopeSubtree : Int32 = 7
 
 ///|
-pub const PropRuntimeId : Int = 30000
+pub const PropRuntimeId : Int32 = 30000
 
 ///|
-pub const PropBoundingRectangle : Int = 30001
+pub const PropBoundingRectangle : Int32 = 30001
 
 ///|
-pub const PropProcessId : Int = 30002
+pub const PropProcessId : Int32 = 30002
 
 ///|
-pub const PropControlType : Int = 30003
+pub const PropControlType : Int32 = 30003
 
 ///|
-pub const PropName : Int = 30005
+pub const PropName : Int32 = 30005
 
 ///|
-pub const PropAutomationId : Int = 30011
+pub const PropAutomationId : Int32 = 30011
 
 ///|
-pub const PropClassName : Int = 30012
+pub const PropClassName : Int32 = 30012
 
 ///|
-pub const PropNativeWindowHandle : Int = 30020
+pub const PropNativeWindowHandle : Int32 = 30020
 
 ///|
-pub const PropIsValuePatternAvailable : Int = 30043
+pub const PropIsValuePatternAvailable : Int32 = 30043
 
 ///|
-pub const PatternInvoke : Int = 10000
+pub const PatternInvoke : Int32 = 10000
 
 ///|
-pub const PatternValue : Int = 10002
+pub const PatternValue : Int32 = 10002
 
 ///|
-pub const PatternWindow : Int = 10009
+pub const PatternWindow : Int32 = 10009
 
 // Object kinds used by the C-side counters.
 
 ///|
-pub const KindElement : Int = 0
+pub const KindElement : Int32 = 0
 
 ///|
-pub const KindCondition : Int = 1
+pub const KindCondition : Int32 = 1
 
 ///|
-pub const KindArray : Int = 4
+pub const KindArray : Int32 = 4
 
 ///|
-pub const KindPattern : Int = 5
-
-///|
-extern "C" fn ffi_init(mta : Int) -> Int = "moonuia_init"
-
-///|
-extern "C" fn ffi_uninit() -> Unit = "moonuia_uninit"
-
-///|
-extern "C" fn ffi_last_hr() -> Int = "moonuia_last_hr"
-
-///|
-extern "C" fn ffi_stat(which : Int, kind : Int) -> Int64 = "moonuia_stat"
-
-///|
-extern "C" fn ffi_hr_message(hr : Int) -> String = "moonuia_hr_message"
-
-///|
-pub extern "C" fn now_ms() -> Double = "moonuia_now_ms"
-
-///|
-pub extern "C" fn sleep_ms(ms : Int) -> Unit = "moonuia_sleep_ms"
-
-///|
-pub extern "C" fn private_bytes() -> Int64 = "moonuia_private_bytes"
-
-///|
-#borrow(cmdline)
-extern "C" fn ffi_spawn(cmdline : String) -> Int = "moonuia_spawn"
-
-///|
-extern "C" fn ffi_root() -> Element = "moonuia_root"
-
-///|
-extern "C" fn ffi_from_handle(hwnd : Int64) -> Element = "moonuia_from_handle"
-
-///|
-#borrow(e)
-extern "C" fn ffi_is_null(e : Element) -> Bool = "moonuia_is_null"
-
-///|
-#borrow(e)
-extern "C" fn ffi_release(e : Element) -> Unit = "moonuia_release"
-
-///|
-#borrow(e)
-extern "C" fn ffi_refcount(e : Element) -> Int = "moonuia_refcount"
-
-///|
-#borrow(a, b)
-extern "C" fn ffi_same(a : Element, b : Element) -> Bool = "moonuia_same"
-
-///|
-#borrow(e)
-extern "C" fn ffi_elem_str(e : Element, which : Int, cached : Int) -> String = "moonuia_elem_str"
-
-///|
-#borrow(e)
-extern "C" fn ffi_elem_int(e : Element, which : Int, cached : Int) -> Int64 = "moonuia_elem_int"
-
-///|
-#borrow(e)
-extern "C" fn ffi_elem_rect(e : Element, cached : Int) -> FixedArray[Double] = "moonuia_elem_rect"
-
-///|
-#borrow(e)
-extern "C" fn ffi_elem_runtime_id(e : Element) -> FixedArray[Int] = "moonuia_elem_runtime_id"
-
-///|
-#borrow(e)
-extern "C" fn ffi_prop_fetch(e : Element, prop : Int, cached : Int) -> Int = "moonuia_prop_fetch"
-
-///|
-extern "C" fn ffi_prop_as_string() -> String = "moonuia_prop_as_string"
-
-///|
-extern "C" fn ffi_prop_as_int() -> Int64 = "moonuia_prop_as_int"
-
-///|
-extern "C" fn ffi_cond_true() -> Condition = "moonuia_cond_true"
-
-///|
-extern "C" fn ffi_cond_int(prop : Int, value : Int) -> Condition = "moonuia_cond_int"
-
-///|
-#borrow(value)
-extern "C" fn ffi_cond_str(prop : Int, value : String) -> Condition = "moonuia_cond_str"
-
-///|
-#borrow(a, b)
-extern "C" fn ffi_cond_and(a : Condition, b : Condition) -> Condition = "moonuia_cond_and"
-
-///|
-#borrow(e, cond)
-extern "C" fn ffi_find_first(e : Element, scope : Int, cond : Condition) -> Element = "moonuia_find_first"
-
-///|
-#borrow(e, cond, cache)
-extern "C" fn ffi_find_all(
-  e : Element,
-  scope : Int,
-  cond : Condition,
-  cache : CacheRequest,
-) -> ElementArray = "moonuia_find_all"
-
-///|
-#borrow(a)
-extern "C" fn ffi_array_len(a : ElementArray) -> Int = "moonuia_array_len"
-
-///|
-#borrow(a)
-extern "C" fn ffi_array_get(a : ElementArray, i : Int) -> Element = "moonuia_array_get"
-
-///|
-#borrow(props)
-extern "C" fn ffi_cache_request(props : FixedArray[Int], scope : Int) -> CacheRequest = "moonuia_cache_request"
-
-///|
-extern "C" fn ffi_null_cache(kind : Int) -> CacheRequest = "moonuia_null"
-
-///|
-extern "C" fn ffi_control_walker() -> Walker = "moonuia_control_walker"
-
-///|
-#borrow(w, e)
-extern "C" fn ffi_walk(w : Walker, e : Element, which : Int) -> Element = "moonuia_walk"
-
-///|
-#borrow(e)
-extern "C" fn ffi_pattern(e : Element, id : Int) -> Pattern = "moonuia_pattern"
-
-///|
-#borrow(p)
-extern "C" fn ffi_pattern_is_null(p : Pattern) -> Bool = "moonuia_is_null"
-
-///|
-#borrow(p)
-extern "C" fn ffi_invoke(p : Pattern) -> Int = "moonuia_invoke"
-
-///|
-#borrow(p, s)
-extern "C" fn ffi_value_set(p : Pattern, s : String) -> Int = "moonuia_value_set"
-
-///|
-#borrow(p)
-extern "C" fn ffi_value_get(p : Pattern) -> String = "moonuia_value_get"
-
-///|
-#borrow(p)
-extern "C" fn ffi_window_close(p : Pattern) -> Int = "moonuia_window_close"
+pub const KindPattern : Int32 = 5
 
 // ------------------------------------------------------------------ errors
 
 ///|
-pub fn hr_hex(hr : Int) -> String {
+pub fn hr_hex(hr : Int32) -> String {
   let u = hr.reinterpret_as_uint()
   let digits = "0123456789ABCDEF"
   let buf = StringBuilder()
@@ -264,7 +116,7 @@ pub fn hr_hex(hr : Int) -> String {
 
 ///|
 /// Name for HRESULTs that FormatMessage does not know (UIA facility codes).
-fn uia_hr_name(hr : Int) -> String? {
+fn uia_hr_name(hr : Int32) -> String? {
   match hr.reinterpret_as_uint() {
     0x80040200U => Some("UIA_E_ELEMENTNOTENABLED")
     0x80040201U => Some("UIA_E_ELEMENTNOTAVAILABLE")
@@ -278,7 +130,7 @@ fn uia_hr_name(hr : Int) -> String? {
 }
 
 ///|
-pub fn hr_message(hr : Int) -> String {
+pub fn hr_message(hr : Int32) -> String {
   match uia_hr_name(hr) {
     Some(name) => name
     None => ffi_hr_message(hr)
@@ -296,14 +148,24 @@ fn check(op : String) -> Unit raise UiaError {
 // ------------------------------------------------------------------ lifecycle
 
 ///|
-pub fn initialize(mta? : Bool = true) -> Unit raise UiaError {
-  let hr = ffi_init(if mta { 1 } else { 0 })
+/// Call once per client scope, with a matching defer uninit() on the same thread.
+/// DPI awareness is process-wide and only requested on the outermost call.
+pub fn initialize(
+  mta~ : Bool = true,
+  dpi_aware~ : Bool = false,
+) -> Unit raise UiaError {
+  let hr = ffi_init(if mta { 1 } else { 0 }, if dpi_aware { 1 } else { 0 })
   if hr < 0 {
-    raise ComError(op="CoInitializeEx/CoCreateInstance", hr~, message=hr_message(hr))
+    raise ComError(
+      op="CoInitializeEx/CoCreateInstance",
+      hr~,
+      message=hr_message(hr),
+    )
   }
 }
 
 ///|
+/// The last matching call releases all live wrappers, including escaped handles.
 pub fn uninit() -> Unit {
   ffi_uninit()
 }
@@ -318,14 +180,14 @@ pub struct Stats {
 }
 
 ///|
-pub impl Show for Stats with output(self, logger) {
+pub impl Show for Stats with fn output(self, logger) {
   logger.write_string(
     "created=\{self.created} released=\{self.released} released_to_zero=\{self.released_to_zero} null_finalized=\{self.null_finalized} after_uninit=\{self.after_uninit}",
   )
 }
 
 ///|
-pub fn stats(kind : Int) -> Stats {
+pub fn stats(kind : Int32) -> Stats {
   {
     created: ffi_stat(0, kind),
     released: ffi_stat(1, kind),
@@ -336,7 +198,7 @@ pub fn stats(kind : Int) -> Stats {
 }
 
 ///|
-pub fn spawn(cmdline : String) -> Int raise UiaError {
+pub fn spawn(cmdline : String) -> Int32 raise UiaError {
   let pid = ffi_spawn(cmdline)
   if pid < 0 {
     raise ComError(op="CreateProcessW", hr=-pid, message="Win32 error \{-pid}")
@@ -380,7 +242,7 @@ pub fn Element::is_released(self : Element) -> Bool {
 }
 
 ///|
-pub fn Element::com_refcount(self : Element) -> Int {
+pub fn Element::com_refcount(self : Element) -> Int32 {
   ffi_refcount(self)
 }
 
@@ -418,14 +280,14 @@ pub fn Element::framework_id(self : Element) -> String raise UiaError {
 }
 
 ///|
-pub fn Element::control_type(self : Element) -> Int raise UiaError {
+pub fn Element::control_type(self : Element) -> Int32 raise UiaError {
   let v = ffi_elem_int(self, 0, 0)
   check("get_CurrentControlType")
   v.to_int()
 }
 
 ///|
-pub fn Element::process_id(self : Element) -> Int raise UiaError {
+pub fn Element::process_id(self : Element) -> Int32 raise UiaError {
   let v = ffi_elem_int(self, 1, 0)
   check("get_CurrentProcessId")
   v.to_int()
@@ -447,7 +309,7 @@ pub fn Element::rect(self : Element) -> FixedArray[Double] raise UiaError {
 }
 
 ///|
-pub fn Element::runtime_id(self : Element) -> FixedArray[Int] raise UiaError {
+pub fn Element::runtime_id(self : Element) -> FixedArray[Int32] raise UiaError {
   let r = ffi_elem_runtime_id(self)
   check("GetRuntimeId")
   r
@@ -468,7 +330,7 @@ pub fn Element::cached_class_name(self : Element) -> String raise UiaError {
 }
 
 ///|
-pub fn Element::cached_control_type(self : Element) -> Int raise UiaError {
+pub fn Element::cached_control_type(self : Element) -> Int32 raise UiaError {
   let v = ffi_elem_int(self, 0, 1)
   check("get_CachedControlType")
   v.to_int()
@@ -476,19 +338,25 @@ pub fn Element::cached_control_type(self : Element) -> Int raise UiaError {
 
 ///|
 /// A property read through the VARIANT path.
-pub enum PropValue {
+pub(all) enum PropValue {
   Empty
   Str(String)
   Int(Int64)
-  Other(Int) // VARTYPE we do not convert yet
+  Float(Double)
+  Ints(FixedArray[Int32])
+  Doubles(FixedArray[Double])
+  Other(Int32) // VARTYPE we do not convert yet
 }
 
 ///|
-pub impl Show for PropValue with output(self, logger) {
+pub impl Show for PropValue with fn output(self, logger) {
   match self {
     Empty => logger.write_string("VT_EMPTY")
     Str(s) => logger.write_string("VT_BSTR \{s.escape()}")
     Int(v) => logger.write_string("int \{v}")
+    Ints(items) => logger.write_string("ints \{Repr(items)}")
+    Doubles(items) => logger.write_string("doubles \{Repr(items)}")
+    Float(v) => logger.write_string("double \{v}")
     Other(vt) => logger.write_string("VARTYPE \{vt}")
   }
 }
@@ -496,15 +364,27 @@ pub impl Show for PropValue with output(self, logger) {
 ///|
 pub fn Element::property(
   self : Element,
-  prop : Int,
-  cached? : Bool = false,
+  prop : Int32,
+  cached~ : Bool = false,
 ) -> PropValue raise UiaError {
   let vt = ffi_prop_fetch(self, prop, if cached { 1 } else { 0 })
+  defer ffi_prop_clear()
   check("GetPropertyValue(\{prop})")
   match vt {
     0 => Empty // VT_EMPTY
     8 => Str(ffi_prop_as_string()) // VT_BSTR
     3 | 11 | 20 => Int(ffi_prop_as_int()) // VT_I4, VT_BOOL, VT_I8
+    5 => Float(ffi_prop_double())
+    0x2003 => {
+      let items = ffi_prop_ints()
+      check("SafeArray(I4)")
+      Ints(items)
+    }
+    0x2005 => {
+      let items = ffi_prop_doubles()
+      check("SafeArray(R8)")
+      Doubles(items)
+    }
     other => Other(other)
   }
 }
@@ -519,14 +399,14 @@ pub fn true_condition() -> Condition raise UiaError {
 }
 
 ///|
-pub fn int_condition(prop : Int, value : Int) -> Condition raise UiaError {
+pub fn int_condition(prop : Int32, value : Int32) -> Condition raise UiaError {
   let c = ffi_cond_int(prop, value)
   check("CreatePropertyCondition(\{prop})")
   c
 }
 
 ///|
-pub fn str_condition(prop : Int, value : String) -> Condition raise UiaError {
+pub fn str_condition(prop : Int32, value : String) -> Condition raise UiaError {
   let c = ffi_cond_str(prop, value)
   check("CreatePropertyCondition(\{prop})")
   c
@@ -544,7 +424,7 @@ pub fn and_condition(a : Condition, b : Condition) -> Condition raise UiaError {
 ///|
 pub fn Element::find_first(
   self : Element,
-  scope : Int,
+  scope : Int32,
   cond : Condition,
 ) -> Element? raise UiaError {
   let e = ffi_find_first(self, scope, cond)
@@ -568,16 +448,16 @@ fn collect(arr : ElementArray) -> Array[Element] raise UiaError {
 ///|
 pub fn Element::find_all(
   self : Element,
-  scope : Int,
+  scope : Int32,
   cond : Condition,
 ) -> Array[Element] raise UiaError {
-  let arr = ffi_find_all(self, scope, cond, ffi_null_cache(3))
+  let arr = ffi_find_all(self, scope, cond, ffi_null_cache())
   check("FindAll")
   collect(arr)
 }
 
 ///|
-pub fn cache_request(props : Array[Int]) -> CacheRequest raise UiaError {
+pub fn cache_request(props : Array[Int32]) -> CacheRequest raise UiaError {
   let fa = FixedArray::make(props.length(), 0)
   for i, p in props {
     fa[i] = p
@@ -590,7 +470,7 @@ pub fn cache_request(props : Array[Int]) -> CacheRequest raise UiaError {
 ///|
 pub fn Element::find_all_cached(
   self : Element,
-  scope : Int,
+  scope : Int32,
   cond : Condition,
   cache : CacheRequest,
 ) -> Array[Element] raise UiaError {
@@ -609,14 +489,20 @@ pub fn control_view_walker() -> Walker raise UiaError {
 }
 
 ///|
-pub fn Walker::first_child(self : Walker, e : Element) -> Element? raise UiaError {
+pub fn Walker::first_child(
+  self : Walker,
+  e : Element,
+) -> Element? raise UiaError {
   let r = ffi_walk(self, e, 1)
   check("GetFirstChildElement")
   opt(r)
 }
 
 ///|
-pub fn Walker::next_sibling(self : Walker, e : Element) -> Element? raise UiaError {
+pub fn Walker::next_sibling(
+  self : Walker,
+  e : Element,
+) -> Element? raise UiaError {
   let r = ffi_walk(self, e, 2)
   check("GetNextSiblingElement")
   opt(r)
@@ -632,7 +518,7 @@ pub fn Walker::parent(self : Walker, e : Element) -> Element? raise UiaError {
 // ------------------------------------------------------------------ patterns
 
 ///|
-fn pattern(e : Element, id : Int, label : String) -> Pattern raise UiaError {
+fn pattern(e : Element, id : Int32, label : String) -> Pattern raise UiaError {
   let p = ffi_pattern(e, id)
   check("GetCurrentPattern(\{label})")
   if ffi_pattern_is_null(p) {
@@ -649,7 +535,10 @@ pub fn Element::invoke(self : Element) -> Unit raise UiaError {
 }
 
 ///|
-pub fn Element::set_value(self : Element, value : String) -> Unit raise UiaError {
+pub fn Element::set_value(
+  self : Element,
+  value : String,
+) -> Unit raise UiaError {
   let p = pattern(self, PatternValue, "ValuePattern")
   ignore(ffi_value_set(p, value))
   check("ValuePattern.SetValue")
@@ -671,7 +560,7 @@ pub fn Element::close_window(self : Element) -> Unit raise UiaError {
 }
 
 ///|
-pub fn control_type_name(id : Int) -> String {
+pub fn control_type_name(id : Int32) -> String {
   let names = [
     "Button", "Calendar", "CheckBox", "ComboBox", "Edit", "Hyperlink", "Image", "ListItem",
     "List", "Menu", "MenuBar", "MenuItem", "ProgressBar", "RadioButton", "ScrollBar",
