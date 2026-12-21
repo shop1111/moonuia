@@ -51,6 +51,10 @@ python scripts/compare_trees.py _build/client.json _build/managed.json
 
 [微软 UIA 线程说明](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-threading)和[缓存说明](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-cachingforclients)介绍了这些接口的使用条件。原始探针保留在 `cmd/probe`，便于研究和对照。其 `pattern` 模式会覆盖并清空输入内容，`invoke` 和 `close` 会改变目标窗口，仅可用于可丢弃的测试环境。日常检查使用只读的 `cmd/moonuia`。
 
+## 分发命令行工具
+
+[GitHub Releases](https://github.com/shop1111/moonuia/releases) 提供 Windows x64 命令行压缩包和 SHA-256 校验文件。在 PowerShell 7 中运行 `./scripts/package-cli.ps1` 可从源码重新构建。脚本仅收集命令行程序、README、许可证和工具链声明。压缩包在 `_build` 下生成。构建时间和工具链变化可能影响文件哈希。
+
 ## References
 
 项目沿用本仓库原始 MoonBit Native 探针的实现。以下项目只用于参考公开 API 的设计。没有复制或移植其源码、示例或测试数据。
