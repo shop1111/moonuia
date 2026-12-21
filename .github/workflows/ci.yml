@@ -28,6 +28,7 @@ jobs:
       - run: moon check --target native --deny-warn
       - run: moon build --target native --release
       - run: moon test --target native
+      - run: moon run examples/inspect
       - name: Exercise the Windows desktop provider in a separate process
         run: ./scripts/integration.ps1 -Release
       - run: moon package --list

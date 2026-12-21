@@ -1,0 +1,5 @@
+import {
+  "shop1111/moonuia/uia",
+}
+
+pkgtype(kind: "executable")

@@ -1,0 +1,133 @@
+# moonuia
+
+[![Windows CI](https://github.com/shop1111/moonuia/actions/workflows/ci.yml/badge.svg)](https://github.com/shop1111/moonuia/actions/workflows/ci.yml) · [Mooncakes](https://mooncakes.io/docs/shop1111/moonuia) · [API](https://github.com/shop1111/moonuia/blob/main/uia/pkg.generated.mbti) · [English guide](https://github.com/shop1111/moonuia/blob/main/docs/english.md)
+
+**用 MoonBit 操作 Windows 桌面应用。** moonuia 通过 Windows UI Automation 访问控件树。你可以按 AutomationId 定位输入框，用控件自身的模式写入内容，调用按钮，再等待结果出现。适合桌面回归测试、无障碍检查和自动化工具开发。
+
+库采用 MoonBit Native 和 Windows SDK 自带的 COM 接口。运行库不依赖 Python、Node、PowerShell 服务或浏览器驱动。仓库另附只读命令行工具，可把应用窗口导出成有深度和节点上限的 JSON 树。
+
+## 先运行一个只读示例
+
+在 Windows x64 上安装 [MoonBit](https://www.moonbitlang.com/download/) 和 Visual Studio 2022 或更新版本的 C++ 桌面开发工具，包含 MSVC x64 和 Windows SDK。使用 `moonc 1.0.0-rc1` 或更新版本。以下命令在 PowerShell 中运行。
+
+```powershell
+git clone https://github.com/shop1111/moonuia.git
+Set-Location moonuia
+moon version --all
+moon run examples/inspect
+```
+
+输出形如 `Desktop children: 8, Window controls: 3`。数量随桌面变化。程序只统计顶层元素，不打印标题，不改动窗口。
+
+想验证写入和点击，运行 `./scripts/integration.ps1 -Release`。它短暂显示两个独立测试窗口并切换焦点，请在已登录、未锁屏的桌面上运行。测试会校验中文与表情读写、列表多选、滑块、延迟更新和窗口关闭。无需打开自己的文档。
+
+## 在现有项目里安装
+
+在模块目录运行 `moon add shop1111/moonuia`。使用 `native` 后端。在可执行包的 `moon.pkg` 中导入 **带 /uia 的包路径**。
+
+```moonbit
+import {
+  "shop1111/moonuia/uia" @uia,
+}
+
+pkgtype(kind: "executable")
+```
+
+将下面的代码存入该包的 `main.mbt`。例如包在 `cmd/main`，执行 `moon run cmd/main --target native`。
+
+```moonbit
+fn main raise {
+  @uia.initialize()
+  defer @uia.uninit()
+  let windows = @uia.windows()
+  println("Top-level elements: \{windows.length()}")
+}
+```
+
+### 从查找到验证
+
+假设被测窗口的标题为 `My Editor`，输入框的 AutomationId 为 `editor`，保存后出现 `Saved`。把标识替换成自己的应用暴露的值。此函数会修改目标窗口。
+
+```moonbit
+fn save() -> Unit raise @uia.UiaError {
+  @uia.initialize()
+  defer @uia.uninit()
+  let window = @uia.wait_window(title="My Editor", timeout_ms=5000)
+  let editor = window.unique(@uia.by(automation_id="editor", control_type=@uia.ControlEdit))
+  editor.set_value("你好，MoonBit")
+  let save = window.unique(@uia.by(name="Save", control_type=@uia.ControlButton, enabled=true))
+  save.invoke()
+  ignore(window.wait_for(@uia.by(name="Saved"), timeout_ms=3000))
+}
+```
+
+`wait_window` 取首个匹配的顶层元素。遇到同名窗口，用 `process_id` 缩小范围，或者用 `from_handle` 指定窗口。控件名称有时也会出现在内部文本节点上。对写入和点击使用 `unique`，遇到多项匹配会报告 `Ambiguous(n)`。可直接运行的完整流程见 [WPF 验证程序](https://github.com/shop1111/moonuia/blob/main/cmd/verify/main.mbt)。
+
+## 用命令行探索控件树
+
+在仓库根目录执行以下命令。首条查询会显示本机顶层窗口的标题，请先确认输出适合当前环境。
+
+```powershell
+moon build --release
+$cli = '.\_build\native\release\build\cmd\moonuia\moonuia.exe'
+& $cli list
+& $cli list --process notepad.exe --redact
+```
+
+打开一个记事本窗口后，可将以下示例中的进程名替换为自己的应用。多个匹配时请从 `list` 结果中选定一个 HWND。
+
+```powershell
+$items = @((& $cli list --process notepad.exe | ConvertFrom-Json))
+if ($items.Count -eq 1) {
+  & $cli dump --hwnd $items[0].hwnd --depth 4 --limit 200 --redact
+}
+```
+
+| 命令或选项 | 行为 |
+| --- | --- |
+| `list` | 列出桌面直接子元素。支持组合 `--title`、`--pid` 和 `--process`。标题精确匹配，进程名含扩展名、忽略大小写 |
+| `dump` | 接受上述筛选条件，必须唯一匹配。也可单独用十进制 `--hwnd` |
+| `--view` | `control` 默认，另有 `raw` 和 `content` |
+| `--depth` / `--limit` | 根深度为 0，默认深度 3、最多 500 个节点，取值范围分别为 0–64 和 1–100000 |
+| `--redact` | 清空输出中的所有 name 字段。类名、进程名、AutomationId 等仍可能携带业务信息 |
+
+输出为单个 JSON 值。遍历通过 CacheRequest 批量读取每个节点的属性。节点含 `controlType`、`automationId`、`rect`（左、上、宽、高）、`runtimeId`、`enabled`、`offscreen` 和 `children` 等。HWND 用十进制字符串保存。若 `childrenComplete` 为 false，当前节点的子列表可能因上限而不完整。整棵树是逐步读取的，界面变化时可重试。快照不会调用 Value 或 Text 模式，密码控件名称始终为空。普通应用仍可能通过名称暴露内容。
+
+失败时输出含 `error` 的 JSON 对象。退出码 1 表示系统或提供程序错误，2 表示参数无效，3 表示找不到目标，4 表示匹配不唯一。成功时返回 0。
+
+## API 导航
+
+| 任务 | 入口 |
+| --- | --- |
+| 桌面与窗口 | `root`、`windows`、`wait_window`、`launch_and_wait`、`focused_element`、`from_handle`、`from_point` |
+| 定位 | `by`、`and_condition`、`or_condition`、`not_condition`、`find_first`、`find_all`、`unique` |
+| 同步 | `wait_for`、`wait_gone`、`wait_until`。默认 50 ms 轮询，超时 0 表示仅检查一次 |
+| 树与缓存 | 三种 TreeWalker、`cache_request`、`find_all_cached`、`updated_cache`、`snapshot` |
+| 属性 | 名称、类别、框架、矩形、焦点、密码标记、帮助文本、运行时 ID。通用 `property` 支持字符串、整数、布尔值（0 或 1）、双精度数和 I4/R8 数组 |
+| 操作 | `supports` 探测能力。支持 Invoke、Value、Text 文档读取、Toggle、SelectionItem、ExpandCollapse、RangeValue、ScrollItem 和 Window 的常用操作 |
+
+## 使用边界与排障
+
+- 使用同一线程初始化、访问对象、释放。默认使用 MTA。最外层 `uninit()` 使该线程所有旧对象失效。不要跨线程传递这些对象。进程 DPI 感知默认保持不变。需要屏幕物理坐标时，可在进程创建窗口前首次调用 `initialize(dpi_aware=true)` 请求 Per-Monitor V2。
+- 从具体窗口开始搜索。桌面根节点只查直接子元素。隐藏窗口可能不在桌面列表里，已知句柄时直接使用 `from_handle`。某些受限进程无法查询可执行文件名，按进程名过滤会跳过它们。
+- `launch_and_wait` 跟踪新增的 HWND，适用于启动器和窗口分属不同进程的应用。只传可信命令行，带空格的可执行路径要加引号。若应用复用旧窗口或只新建标签页，可能超时。超时不会终止应用。
+- 等待时限只控制轮询，无法中断已进入的 COM 调用。出现 `UIA_E_ELEMENTNOTAVAILABLE` 时重新查找目标。控件模式由应用提供，遇到 `PatternNotSupported` 可先用 `supports` 判断。运行时 ID 只适合当前会话。
+- 当前版本面向 Windows x64 Native 客户端。没有事件订阅、全局键鼠注入、截图或 TextRange 编辑。受保护桌面以及未暴露无障碍信息的自绘内容可能无法访问。
+
+## 开发与验证
+
+```powershell
+moon fmt --check
+moon check --target native --deny-warn
+moon build --release
+moon test
+./scripts/integration.ps1 -Release
+moon info
+moon package --list
+```
+
+[CI](https://github.com/shop1111/moonuia/actions/workflows/ci.yml) 在 Windows 上执行检查、构建、测试、示例、真实窗口验证和打包。单元与契约测试还覆盖 HRESULT、重复初始化、释放后访问、数组转换、缓存、超时、快照边界、命令行参数和文档示例。详见[测试和架构说明](https://github.com/shop1111/moonuia/blob/main/docs/verification.md)。
+
+## 许可证和来源
+
+采用 [Apache-2.0](https://github.com/shop1111/moonuia/blob/main/LICENSE)。MoonBit 接口、C 适配层和测试窗口由本项目实现。使用 Windows SDK 提供的 UI Automation 接口，未分发 SDK 文件。参照项目及许可范围见[来源说明](https://github.com/shop1111/moonuia/blob/main/docs/verification.md#references)。
