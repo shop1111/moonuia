@@ -189,6 +189,8 @@ pub fn initialize(mta? : Bool, dpi_aware? : Bool) -> Unit raise UiaError
 
 pub fn int_condition(Int32, Int32) -> Condition raise UiaError
 
+pub fn launch_and_wait(String, title? : String, process? : String, class_name? : String, timeout_ms? : Int32) -> Element raise UiaError
+
 pub fn not_condition(Condition) -> Condition raise UiaError
 
 pub fn now_ms() -> Double

@@ -102,4 +102,5 @@ fn main raise {
     scope=@uia.TreeScopeChildren,
   )
   println("PASS Window.Close")
+  verify_classic(pid)
 }

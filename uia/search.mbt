@@ -132,6 +132,9 @@ pub fn wait_until(
         interval_ms
       },
     )
+    if now_ms() >= deadline {
+      raise Timeout(timeout_ms)
+    }
   }
 }
 

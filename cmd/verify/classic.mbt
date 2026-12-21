@@ -1,0 +1,24 @@
+///|
+/// Use a second process and standard Win32 controls via Windows Forms.
+fn verify_classic(run_id : Int32) -> Unit raise {
+  let title = "moonuia classic \{run_id}"
+  let system = @env.get_env_var("SystemRoot").unwrap_or("C:\\Windows")
+  let exe = "\{system}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+  let command = "\"\{exe}\" -NoProfile -WindowStyle Hidden -File fixtures\\classic.ps1 -RunId \{run_id}"
+  let win = @uia.launch_and_wait(
+    command,
+    title~,
+    process="powershell.exe",
+    timeout_ms=20000,
+  )
+  assert_eq(win.name(), title)
+  let edit = win.wait_for(@uia.by(control_type=@uia.ControlEdit))
+  assert_eq(edit.value(), "original")
+  edit.set_value("中文 📝")
+  assert_eq(edit.value(), "中文 📝")
+  win.unique(@uia.by(control_type=@uia.ControlButton, name="Update")).invoke()
+  @uia.wait_until(() => edit.value() == "updated")
+  win.close_window()
+  @uia.root().wait_gone(@uia.by(name=title), scope=@uia.TreeScopeChildren)
+  println("PASS delegated launch, Win32 Edit, Button and window cleanup")
+}

@@ -114,3 +114,48 @@ test "control type names cover SDK boundaries" {
   assert_eq(@uia.control_type_name(@uia.ControlButton), "Button")
   assert_eq(@uia.control_type_name(0), "Unknown(0)")
 }
+
+///|
+test "launcher validates selectors and timeouts before starting a process" {
+  for timeout in [-1, 0] {
+    let title = if timeout < 0 { "test" } else { "" }
+    try
+      @uia.launch_and_wait("not-a-program.exe", title~, timeout_ms=timeout)
+    catch {
+      InvalidArgument(_) => ()
+      err => fail("unexpected error \{err}")
+    } noraise {
+      _ => fail("invalid launch succeeded")
+    }
+  }
+  try @uia.spawn("x\u0000ignored") catch {
+    InvalidArgument(_) => ()
+    err => fail("\{err}")
+  } noraise {
+    _ => fail("NUL accepted")
+  }
+  try @uia.spawn("Z:\\moonuia-nonexistent-fixture\\missing.exe") catch {
+    ComError(hr~, ..) => assert_true(hr < 0)
+    err => fail("\{err}")
+  } noraise {
+    _ => fail("missing executable was found")
+  }
+}
+
+///|
+test "actions on released handles cannot reach a provider" {
+  @uia.initialize()
+  defer @uia.uninit()
+  let root = @uia.root()
+  root.release()
+  expect_com_error(() => root.set_focus())
+  expect_com_error(() => root.toggle())
+  expect_com_error(() => root.select())
+  expect_com_error(() => root.expand())
+  expect_com_error(() => root.close_window())
+  expect_com_error(() => ignore(root.document_text()))
+  expect_com_error(() => root.set_range_value(1.0))
+  expect_com_error(() => {
+    ignore(root.updated_cache(@uia.cache_request([@uia.PropName])))
+  })
+}

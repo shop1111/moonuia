@@ -204,13 +204,16 @@ pub fn stats(kind : Int32) -> Stats {
 }
 
 ///|
+/// Pass a trusted Windows command line to CreateProcessW. Quote executable
+/// paths with spaces. The launcher PID may differ from the window owner.
 pub fn spawn(cmdline : String) -> Int32 raise UiaError {
   if cmdline.contains("\u0000") {
     raise InvalidArgument("NUL in command")
   }
   let pid = ffi_spawn(cmdline)
   if pid < 0 {
-    raise ComError(op="CreateProcessW", hr=-pid, message="Win32 error \{-pid}")
+    let hr = (0x80070000U | ((-pid).reinterpret_as_uint() & 0xFFFFU)).reinterpret_as_int()
+    raise ComError(op="CreateProcessW", hr~, message=hr_message(hr))
   }
   pid
 }
