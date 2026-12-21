@@ -1,0 +1,7 @@
+import {
+  "shop1111/moonuia/uia" @uia,
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+}
+
+pkgtype(kind: "executable")

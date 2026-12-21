@@ -1,0 +1,144 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "shop1111/moonuia/uia"
+
+// Values
+pub const KindArray : Int32 = 4
+
+pub const KindCondition : Int32 = 1
+
+pub const KindElement : Int32 = 0
+
+pub const KindPattern : Int32 = 5
+
+pub const PatternInvoke : Int32 = 10000
+
+pub const PatternValue : Int32 = 10002
+
+pub const PatternWindow : Int32 = 10009
+
+pub const PropAutomationId : Int32 = 30011
+
+pub const PropBoundingRectangle : Int32 = 30001
+
+pub const PropClassName : Int32 = 30012
+
+pub const PropControlType : Int32 = 30003
+
+pub const PropIsValuePatternAvailable : Int32 = 30043
+
+pub const PropName : Int32 = 30005
+
+pub const PropNativeWindowHandle : Int32 = 30020
+
+pub const PropProcessId : Int32 = 30002
+
+pub const PropRuntimeId : Int32 = 30000
+
+pub const TreeScopeChildren : Int32 = 2
+
+pub const TreeScopeDescendants : Int32 = 4
+
+pub const TreeScopeElement : Int32 = 1
+
+pub const TreeScopeSubtree : Int32 = 7
+
+pub fn and_condition(Condition, Condition) -> Condition raise UiaError
+
+pub fn cache_request(Array[Int32]) -> CacheRequest raise UiaError
+
+pub fn control_type_name(Int32) -> String
+
+pub fn control_view_walker() -> Walker raise UiaError
+
+pub fn from_handle(Int64) -> Element raise UiaError
+
+pub fn hr_hex(Int32) -> String
+
+pub fn hr_message(Int32) -> String
+
+pub fn initialize(mta? : Bool) -> Unit raise UiaError
+
+pub fn int_condition(Int32, Int32) -> Condition raise UiaError
+
+pub fn now_ms() -> Double
+
+pub fn private_bytes() -> Int64
+
+pub fn root() -> Element raise UiaError
+
+pub fn sleep_ms(Int32) -> Unit
+
+pub fn spawn(String) -> Int32 raise UiaError
+
+pub fn stats(Int32) -> Stats
+
+pub fn str_condition(Int32, String) -> Condition raise UiaError
+
+pub fn true_condition() -> Condition raise UiaError
+
+pub fn uninit() -> Unit
+
+// Errors
+pub(all) suberror UiaError {
+  ComError(op~ : String, hr~ : Int32, message~ : String)
+  NotFound(String)
+  PatternNotSupported(String)
+}
+pub impl Show for UiaError
+
+// Types and methods
+type CacheRequest
+
+type Condition
+
+type Element
+pub fn Element::automation_id(Self) -> String raise UiaError
+pub fn Element::cached_class_name(Self) -> String raise UiaError
+pub fn Element::cached_control_type(Self) -> Int32 raise UiaError
+pub fn Element::cached_name(Self) -> String raise UiaError
+pub fn Element::class_name(Self) -> String raise UiaError
+pub fn Element::close_window(Self) -> Unit raise UiaError
+pub fn Element::com_refcount(Self) -> Int32
+pub fn Element::control_type(Self) -> Int32 raise UiaError
+pub fn Element::find_all(Self, Int32, Condition) -> Array[Self] raise UiaError
+pub fn Element::find_all_cached(Self, Int32, Condition, CacheRequest) -> Array[Self] raise UiaError
+pub fn Element::find_first(Self, Int32, Condition) -> Self? raise UiaError
+pub fn Element::framework_id(Self) -> String raise UiaError
+pub fn Element::invoke(Self) -> Unit raise UiaError
+pub fn Element::is_released(Self) -> Bool
+pub fn Element::name(Self) -> String raise UiaError
+pub fn Element::native_window_handle(Self) -> Int64 raise UiaError
+pub fn Element::process_id(Self) -> Int32 raise UiaError
+pub fn Element::property(Self, Int32, cached? : Bool) -> PropValue raise UiaError
+pub fn Element::rect(Self) -> FixedArray[Double] raise UiaError
+pub fn Element::release(Self) -> Unit
+pub fn Element::runtime_id(Self) -> FixedArray[Int32] raise UiaError
+pub fn Element::same(Self, Self) -> Bool
+pub fn Element::set_value(Self, String) -> Unit raise UiaError
+pub fn Element::value(Self) -> String raise UiaError
+
+pub enum PropValue {
+  Empty
+  Str(String)
+  Int(Int64)
+  Other(Int32)
+}
+pub impl Show for PropValue
+
+pub struct Stats {
+  created : Int64
+  released : Int64
+  released_to_zero : Int64
+  null_finalized : Int64
+  after_uninit : Int64
+}
+pub impl Show for Stats
+
+type Walker
+pub fn Walker::first_child(Self, Element) -> Element? raise UiaError
+pub fn Walker::next_sibling(Self, Element) -> Element? raise UiaError
+pub fn Walker::parent(Self, Element) -> Element? raise UiaError
+
+// Type aliases
+
+// Traits

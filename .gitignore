@@ -1,0 +1,11 @@
+_build/
+.mooncakes/
+*.obj
+*.pdb
+
+# Local desktop captures and private feasibility notes
+/evidence/
+/PROBE.md
+*.exe
+*.exp
+*.lib
