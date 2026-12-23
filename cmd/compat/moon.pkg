@@ -4,6 +4,7 @@ import {
   "moonbitlang/async",
   "shop1111/moonuia/stream",
   "shop1111/moonuia/uia",
+  "shop1111/moonuia/studio",
 }
 
 pkgtype(kind: "executable")

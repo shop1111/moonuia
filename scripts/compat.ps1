@@ -5,7 +5,7 @@ $probe = (Resolve-Path "$base/_build/native/release/build/cmd/compat/compat.exe"
 $session = [guid]::NewGuid().ToString('N')
 $work = New-Item -ItemType Directory -Path "$base/_build/compat-$session"
 $html = "$work/test.html"
-[IO.File]::WriteAllText($html,"<title>$session</title><button onclick=""this.textContent='Moonuia Done'"">Moonuia Test</button>")
+[IO.File]::WriteAllText($html,"<title>$session</title><button id=action onclick=""document.getElementById('result').textContent='Moonuia Done'"">Moonuia Test</button><span id=result>Ready</span>")
 $url = [uri]::new([IO.Path]::GetFullPath($html)).AbsoluteUri
 $failed = @()
 foreach ($app in $Apps) {
@@ -22,10 +22,13 @@ foreach ($app in $Apps) {
             'code' { $exe = Join-Path (Split-Path -Parent (Split-Path -Parent (Get-Command code.cmd).Source)) 'Code.exe'; $mode='code' }
             'qt' { $exe = $QtExe; $options = @() }
             'charmap' { $exe = "$env:SystemRoot\System32\charmap.exe"; $options = @() }
-            'fixture' {
+            { $_ -in 'fixture','scale100','scale125','scale150','scale200' } {
+                $zoom = 100
                 $mode='fixture'
+                if ($app.StartsWith('scale')) { $zoom = [int]$app.Substring(5); $mode='scale' }
+                $signal = "$work/$app.txt"
                 $exe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
-                $options = @('-NoProfile','-STA','-File',"""$base/fixtures/window.ps1""",'-Ready',"""$work/ready.txt""",'-WatchdogMinutes','15')
+                $options = @('-NoProfile','-STA','-File',"""$base/fixtures/window.ps1""",'-Ready',"""$signal""",'-WatchdogMinutes','15','-Zoom',"$zoom",'-WriteBounds')
             }
             { $_ -in 'word','excel' } {
                 $name = if ($app -eq 'word') { 'WINWORD' } else { 'EXCEL' }
@@ -51,7 +54,7 @@ foreach ($app in $Apps) {
                 else { $options += @('--new-window',"""$html""") }
             }
             if (!(Test-Path -LiteralPath $exe)) { throw 'Application unavailable' }
-            $start = @{FilePath=$exe; WindowStyle=$(if ($mode -eq 'fixture') {'Hidden'} else {'Normal'}); PassThru=$true}
+            $start = @{FilePath=$exe; WindowStyle=$(if ($mode -in 'fixture','scale') {'Hidden'} else {'Normal'}); PassThru=$true}
             if ($options.Count) { $start.ArgumentList=$options }
             $started = Start-Process @start
             $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -60,12 +63,15 @@ foreach ($app in $Apps) {
                 $started.Refresh()
                 $target = $started
                 $handle = $target.MainWindowHandle.ToInt64()
-                if ($mode -eq 'fixture' -and (Test-Path -LiteralPath "$work/ready.txt")) { $handle=[long][IO.File]::ReadAllText("$work/ready.txt") }
+                if ($mode -in 'fixture','scale') {
+                    $handle = if (Test-Path -LiteralPath $signal) { [long][IO.File]::ReadAllText($signal) } else { 0 }
+                }
                 if ($timer.Elapsed.TotalSeconds -gt 25) { throw 'Window not ready' }
             } until ($handle)
         }
         Start-Sleep -Milliseconds 1300
-        & $probe $handle $target.Id $Cycles $mode
+        $extra = if ($mode -eq 'scale') { [IO.File]::ReadAllText("$signal.bounds") } else { '-' }
+        & $probe $handle $target.Id $Cycles $mode $extra
         if ($LASTEXITCODE) { throw "Probe exit $LASTEXITCODE" }
     } catch {
         Write-Warning "$app $($_.Exception.Message)"
@@ -75,7 +81,7 @@ foreach ($app in $Apps) {
         if ($office -and $target) { $office.Quit() }
         if ($started -and !$started.HasExited) {
             [void]$started.CloseMainWindow()
-            if (!$started.WaitForExit(4000) -and $mode -eq 'fixture') { $started.Kill() }
+            if (!$started.WaitForExit(4000) -and $mode -in 'fixture','scale') { $started.Kill() }
         }
     }
 }

@@ -36,6 +36,8 @@ jobs:
         run: ./scripts/test-studio.ps1 -WithGui
       - name: Exercise async delivery and subscription cleanup
         run: ./scripts/compat.ps1 -Apps fixture -Cycles 100
+      - name: Compare physical control bounds to WPF at four layout scales
+        run: ./scripts/compat.ps1 -Apps scale100,scale125,scale150,scale200 -Cycles 2
       - name: Run native and desktop tests with MSVC AddressSanitizer
         shell: pwsh
         run: |

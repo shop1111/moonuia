@@ -23,8 +23,33 @@ async fn main {
         @uia.by(name="Moonuia Test", control_type=@uia.ControlButton),
         timeout_ms=15000,
       )
+      let source = win.on_event(@uia.EventInvoked)
+      defer (source.close() catch { _ => () })
       button.invoke()
       ignore(win.wait_for(@uia.by(name="Moonuia Done"), timeout_ms=5000))
+      if source.next(timeout_ms=2500) is Some(ev) {
+        let step = @studio.resolve(win, ev)
+        assert_true(step is Some({ kind: "invoke", .. }))
+        println("PASS browser button resolved to recorder step")
+      } else {
+        println("Provider did not emit Invoked, use manual steps")
+      }
+    }
+    "scale" => {
+      let editor = win.unique(@uia.by(automation_id="editor"))
+      let b = editor.bounds()
+      let expected = args[5]
+        .split(",")
+        .map(s => @string.parse_int(s) catch { _ => 0 })
+        .to_array()
+      for i, v in [b.x, b.y, b.width, b.height] {
+        assert_true((v - expected[i]).abs() <= 2)
+      }
+      let hit = @uia.from_point(b.x + b.width / 2, b.y + b.height / 2)
+      assert_true(hit.same(editor))
+      println(
+        "PASS scaled editor physical bounds and hit testing \{b.width}x\{b.height}",
+      )
     }
     "fixture" => {
       let edit = win.unique(@uia.by(automation_id="editor"))

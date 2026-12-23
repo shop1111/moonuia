@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory)][string]$Ready, [int]$WatchdogMinutes=2)
+﻿param([Parameter(Mandatory)][string]$Ready, [int]$WatchdogMinutes=2, [int]$Zoom=100, [switch]$WriteBounds)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework
 [xml]$markup = @"
@@ -6,7 +6,7 @@ Add-Type -AssemblyName PresentationFramework
         Title="moonuia fixture $PID" Width="380" Height="530"
         WindowStartupLocation="CenterScreen" Topmost="True">
   <StackPanel Name="panel" Margin="15">
-    <TextBox AutomationProperties.AutomationId="editor" AutomationProperties.Name="Message" Text="hello"/>
+    <TextBox Name="editor" AutomationProperties.AutomationId="editor" AutomationProperties.Name="Message" Text="hello"/>
     <PasswordBox AutomationProperties.AutomationId="secret" Password="fixture-secret"/>
     <CheckBox AutomationProperties.AutomationId="notify" Content="Notify"/>
     <ListBox Name="choices" SelectionMode="Multiple" Height="66">
@@ -29,6 +29,9 @@ Add-Type -AssemblyName PresentationFramework
 $window = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($markup))
 $result = $window.FindName('result')
 $panel = $window.FindName('panel')
+if ($Zoom -ne 100) {
+    $window.FindName('editor').LayoutTransform = [Windows.Media.ScaleTransform]::new($Zoom/100.0,$Zoom/100.0)
+}
 $choices = $window.FindName('choices')
 foreach ($n in 3..14) { [void]$choices.Items.Add("Choice $n") }
 $table = [Data.DataTable]::new()
@@ -65,6 +68,12 @@ $window.FindName('apply').Add_Click({ $timer.Start() })
 $window.Add_ContentRendered({
     [void]$window.Activate()
     $handle = [Windows.Interop.WindowInteropHelper]::new($window).Handle.ToInt64()
+    if ($WriteBounds) {
+        $control = $window.FindName('editor')
+        $a = $control.PointToScreen([Windows.Point]::new(0,0))
+        $b = $control.PointToScreen([Windows.Point]::new($control.ActualWidth,$control.ActualHeight))
+        [IO.File]::WriteAllText("$Ready.bounds", (@([int]$a.X,[int]$a.Y,[int]($b.X-$a.X),[int]($b.Y-$a.Y)) -join ','))
+    }
     [IO.File]::WriteAllText($Ready, "$handle")
 })
 $watchdog = [Windows.Threading.DispatcherTimer]::new()
