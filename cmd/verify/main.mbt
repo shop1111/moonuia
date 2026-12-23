@@ -20,6 +20,24 @@ fn main raise {
   assert_true(win.window_state() is Normal)
   win.set_window_state(Normal)
   println("PASS window identity and state")
+  let swatch = win.unique(@uia.by(automation_id="swatch"))
+  let image = swatch.screenshot()
+  assert_true(
+    image.pixel(image.region.width / 2, image.region.height / 2) ==
+    Some((35, 104, 171)),
+  )
+  assert_true(
+    image.pixel(-1, 0) is None && image.pixel(image.region.width, 0) is None,
+  )
+  let png = image.png()
+  assert_true(
+    png.length() > 32 &&
+    png[0] == 137 &&
+    png[1] == 80 &&
+    png[2] == 78 &&
+    png[3] == 71,
+  )
+  println("PASS element screen pixels and in-memory PNG")
   let edit = win.unique(
     @uia.by(automation_id="editor", control_type=@uia.ControlEdit),
   )

@@ -752,3 +752,4 @@ moonbit_string_t moonuia_document_text(void *r, int32_t limit) {
 // The SDK defines property constants in the header. Keep one UIA translation unit.
 #include "text_range.h"
 #include "events.h"
+#include "capture.h"

@@ -201,11 +201,15 @@ pub fn by(name? : String, automation_id? : String, control_type? : Int32, class_
 
 pub fn cache_request(Array[Int32]) -> CacheRequest raise UiaError
 
+pub fn capture(region? : Region) -> Screenshot raise UiaError
+
 pub fn content_view_walker() -> Walker raise UiaError
 
 pub fn control_type_name(Int32) -> String
 
 pub fn control_view_walker() -> Walker raise UiaError
+
+pub fn desktop_bounds() -> Region
 
 pub fn focused_element() -> Element? raise UiaError
 
@@ -274,6 +278,7 @@ type Condition
 type Element
 pub fn Element::add_to_selection(Self) -> Unit raise UiaError
 pub fn Element::automation_id(Self) -> String raise UiaError
+pub fn Element::bounds(Self) -> Region raise UiaError
 pub fn Element::cached_automation_id(Self) -> String raise UiaError
 pub fn Element::cached_class_name(Self) -> String raise UiaError
 pub fn Element::cached_control_type(Self) -> Int32 raise UiaError
@@ -325,6 +330,7 @@ pub fn Element::release(Self) -> Unit
 pub fn Element::remove_from_selection(Self) -> Unit raise UiaError
 pub fn Element::runtime_id(Self) -> FixedArray[Int32] raise UiaError
 pub fn Element::same(Self, Self) -> Bool
+pub fn Element::screenshot(Self) -> Screenshot raise UiaError
 pub fn Element::scroll_into_view(Self) -> Unit raise UiaError
 pub fn Element::select(Self) -> Unit raise UiaError
 pub fn Element::set_focus(Self) -> Unit raise UiaError
@@ -384,6 +390,22 @@ pub(all) enum PropValue {
   Other(Int32)
 }
 pub impl Show for PropValue
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Region {
+  x : Int32
+  y : Int32
+  width : Int32
+  height : Int32
+}
+
+pub struct Screenshot {
+  region : Region
+  bgra : Bytes
+}
+pub fn Screenshot::pixel(Self, Int32, Int32) -> (Int32, Int32, Int32)?
+pub fn Screenshot::png(Self) -> Bytes raise UiaError
+pub fn Screenshot::save_png(Self, String) -> Unit raise UiaError
 
 pub struct Stats {
   created : Int64

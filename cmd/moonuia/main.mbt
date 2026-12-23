@@ -44,6 +44,15 @@ fn run(options : Options) -> Json raise @uia.UiaError {
       }
     }
   }
+  if options.output is Some(path) {
+    let image = target.screenshot()
+    image.save_png(path)
+    return {
+      "path": ToJson::to_json(path),
+      "width": ToJson::to_json(image.region.width),
+      "height": ToJson::to_json(image.region.height),
+    }
+  }
   target.snapshot(
     max_depth=options.depth,
     max_nodes=options.limit,
@@ -61,7 +70,8 @@ fn main {
         #|moonuia list [--title NAME] [--process NAME.exe] [--pid PID] [--redact]
         #|moonuia dump (--hwnd DECIMAL | --title NAME | --process NAME.exe | --pid PID)
         #|             [--depth 3] [--limit 500] [--view control|raw|content] [--redact]
-        #|Title, process and PID filters can be combined. Dump requires one result.
+        #|moonuia capture (--hwnd DECIMAL | --title NAME | --process NAME.exe | --pid PID) --out NEW.png
+        #|Title, process and PID filters can be combined. Dump and capture require one result.
       ),
     )
     return

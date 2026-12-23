@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 $ready = Join-Path ([IO.Path]::GetTempPath()) ("moonuia-" + [guid]::NewGuid() + ".txt")
 $fixture = $null
+$png = "$ready.png"
 try {
     $mode = if ($Release) { 'release' } else { 'debug' }
     $flags = @()
@@ -37,10 +38,26 @@ try {
         }
     }
     Write-Output 'PASS CLI list, selectors, snapshot traversal, node budget and redaction'
+    $capture = & $cli capture --hwnd $hwnd --out $png | ConvertFrom-Json
+    if ($LASTEXITCODE) { throw "Capture failed $capture" }
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = [Drawing.Bitmap]::new($png)
+    try {
+        if ($bitmap.Width -ne $root.rect[2] -or $bitmap.Height -ne $root.rect[3] -or
+            $capture.width -ne $bitmap.Width -or $capture.height -ne $bitmap.Height) { throw 'PNG size mismatch' }
+        $swatch = $root.children | Where-Object automationId -eq 'swatch'
+        if (!$swatch) { throw 'Missing swatch in tree' }
+        $x = $swatch.rect[0] - $root.rect[0] + [int]($swatch.rect[2]/2)
+        $y = $swatch.rect[1] - $root.rect[1] + [int]($swatch.rect[3]/2)
+        $color = $bitmap.GetPixel($x,$y)
+        if ($color.R -ne 35 -or $color.G -ne 104 -or $color.B -ne 171) { throw "PNG pixel mismatch $color" }
+    } finally { $bitmap.Dispose() }
+    Write-Output 'PASS decoded PNG dimensions and RGB sample'
     & "$bin/verify/verify.exe" $fixture.Id $hwnd
     if ($LASTEXITCODE) { throw 'UIA integration failed' }
     if (!$fixture.WaitForExit(8000)) { throw 'WindowPattern.Close failed' }
 } finally {
+    if (Test-Path -LiteralPath $png) { Remove-Item -LiteralPath $png }
     if ($fixture -and !$fixture.HasExited) { [void]$fixture.CloseMainWindow() }
     if (Test-Path -LiteralPath $ready) { Remove-Item -LiteralPath $ready }
     Pop-Location

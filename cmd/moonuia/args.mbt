@@ -1,6 +1,7 @@
 ///|
 priv struct Options {
   list : Bool
+  output : String?
   title : String?
   pid : Int32?
   process : String?
@@ -13,8 +14,9 @@ priv struct Options {
 
 ///|
 fn parse_options(args : Array[String]) -> Options raise @uia.UiaError {
-  guard args.length() >= 2 && (args[1] == "dump" || args[1] == "list") else {
-    raise InvalidArgument("expected list or dump. Run moonuia --help")
+  guard args.length() >= 2 &&
+    (args[1] == "dump" || args[1] == "list" || args[1] == "capture") else {
+    raise InvalidArgument("expected list, dump or capture. Run moonuia --help")
   }
   let list = args[1] == "list"
   let values : Map[String, String] = Map([])
@@ -26,12 +28,17 @@ fn parse_options(args : Array[String]) -> Options raise @uia.UiaError {
     }
     i += 1
     if key == "--redact" {
+      if args[1] == "capture" {
+        raise InvalidArgument("cannot redact pixels")
+      }
       values[key] = "true"
       continue
     }
     match key {
       "--title" | "--pid" | "--process" => ()
-      "--hwnd" | "--view" | "--depth" | "--limit" if !list => ()
+      "--hwnd" if !list => ()
+      "--view" | "--depth" | "--limit" if args[1] == "dump" => ()
+      "--out" if args[1] == "capture" => ()
       _ => raise InvalidArgument("unexpected option \{key}")
     }
     if i >= args.length() || args[i].is_empty() || args[i].has_prefix("--") {
@@ -59,7 +66,11 @@ fn parse_options(args : Array[String]) -> Options raise @uia.UiaError {
     }
   }
   if !list && hwnd is None && title is None && process is None && pid is None {
-    raise InvalidArgument("dump requires a window selector")
+    raise InvalidArgument("a window selector is required")
+  }
+  let output = values.get("--out")
+  if args[1] == "capture" && !output.unwrap_or("").to_lower().has_suffix(".png") {
+    raise InvalidArgument("capture requires --out FILE.png")
   }
   let depth = @string.parse_int(values.get("--depth").unwrap_or("3")) catch {
     _ => raise InvalidArgument("invalid --depth")
@@ -76,6 +87,7 @@ fn parse_options(args : Array[String]) -> Options raise @uia.UiaError {
   }
   {
     list,
+    output,
     title,
     pid,
     process,

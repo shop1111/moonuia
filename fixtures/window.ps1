@@ -19,6 +19,7 @@ Add-Type -AssemblyName PresentationFramework
     <Button Content="Apply" IsEnabled="False"/>
     <TextBlock Name="result" Text="Waiting"/>
     <Button Name="change" Content="Add child"/>
+    <TextBlock Name="swatch" Height="32" Background="#2368AB" Text="Capture test"/>
   </StackPanel>
 </Window>
 "@
