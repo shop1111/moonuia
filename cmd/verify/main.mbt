@@ -50,6 +50,7 @@ fn main raise {
   edit.set_value("")
   assert_eq(edit.value(), "")
   println("PASS Unicode Value and Text")
+  verify_events(win, edit)
   let box = win.unique(@uia.by(automation_id="notify"))
   assert_true(box.supports(@uia.PatternToggle))
   assert_true(box.toggle_state() is Off)

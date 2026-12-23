@@ -103,6 +103,18 @@ pub const ControlTreeItem : Int32 = 50024
 
 pub const ControlWindow : Int32 = 50032
 
+pub const EventInvoked : Int32 = 20009
+
+pub const EventSelected : Int32 = 20012
+
+pub const EventTextChanged : Int32 = 20015
+
+pub const EventTextSelectionChanged : Int32 = 20014
+
+pub const EventWindowClosed : Int32 = 20017
+
+pub const EventWindowOpened : Int32 = 20016
+
 pub const KindArray : Int32 = 4
 
 pub const KindCondition : Int32 = 1
@@ -169,6 +181,10 @@ pub const PropProcessId : Int32 = 30002
 
 pub const PropRuntimeId : Int32 = 30000
 
+pub const PropToggleState : Int32 = 30086
+
+pub const PropValueValue : Int32 = 30045
+
 pub const TreeScopeChildren : Int32 = 2
 
 pub const TreeScopeDescendants : Int32 = 4
@@ -210,6 +226,8 @@ pub fn launch_and_wait(String, title? : String, process? : String, class_name? :
 pub fn not_condition(Condition) -> Condition raise UiaError
 
 pub fn now_ms() -> Double
+
+pub fn on_focus(process_id? : Int32, capacity? : Int32) -> Subscription raise UiaError
 
 pub fn or_condition(Condition, Condition) -> Condition raise UiaError
 
@@ -291,6 +309,9 @@ pub fn Element::is_selected(Self) -> Bool raise UiaError
 pub fn Element::localized_control_type(Self, cached? : Bool) -> String raise UiaError
 pub fn Element::name(Self) -> String raise UiaError
 pub fn Element::native_window_handle(Self) -> Int64 raise UiaError
+pub fn Element::on_event(Self, Int32, scope? : Int32, capacity? : Int32) -> Subscription raise UiaError
+pub fn Element::on_properties(Self, Array[Int32], scope? : Int32, capacity? : Int32) -> Subscription raise UiaError
+pub fn Element::on_structure(Self, scope? : Int32, capacity? : Int32) -> Subscription raise UiaError
 pub fn Element::process_id(Self) -> Int32 raise UiaError
 pub fn Element::process_name(Self) -> String raise UiaError
 pub fn Element::property(Self, Int32, cached? : Bool) -> PropValue raise UiaError
@@ -329,6 +350,22 @@ pub(all) enum Endpoint {
   End
 }
 
+pub struct Event {
+  kind : EventKind
+  process_id : Int32
+  automation_id : String
+  control_type : Int32
+  runtime_id : FixedArray[Int32]
+  callback_thread : Int32
+}
+
+pub(all) enum EventKind {
+  Automation(Int32)
+  PropertyChanged(Int32, PropValue)
+  StructureChanged(Int32)
+  FocusChanged
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) enum ExpandCollapseState {
   Collapsed
@@ -356,6 +393,11 @@ pub struct Stats {
   after_uninit : Int64
 }
 pub impl Show for Stats
+
+type Subscription
+pub fn Subscription::close(Self) -> Unit raise UiaError
+pub fn Subscription::dropped(Self) -> Int64 raise UiaError
+pub fn Subscription::next(Self, timeout_ms? : Int32) -> Event? raise UiaError
 
 type TextRange
 pub fn TextRange::add_to_selection(Self) -> Unit raise UiaError

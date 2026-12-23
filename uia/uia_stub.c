@@ -26,7 +26,9 @@ static const IID moonuia_IID_IUIAutomation = {
   0x30cbe57d, 0xd9d0, 0x452a, {0xab, 0x13, 0x7a, 0xc5, 0xac, 0x48, 0x25, 0xee}};
 
 enum { K_ELEM, K_COND, K_WALKER, K_CACHE, K_ARRAY, K_PATTERN, K_NONE,
-       K_RANGE, K_RANGES, K_COUNT };
+       K_RANGE, K_RANGES, K_SUB, K_COUNT };
+
+static HRESULT detach_handler(IUnknown *handler);
 
 // Every wrapper belongs to the creating COM apartment. Keep a non-owning list
 // so shutdown can invalidate escaped objects before releasing the UIA client.
@@ -54,6 +56,7 @@ void moonuia_release(void *self) {
   else g_live = r->next;
   if (r->next) r->next->prev = r->prev;
   r->next = r->prev = NULL;
+  if (r->kind == K_SUB) detach_handler(p);
   g_released[r->kind]++;
   if (IUnknown_Release(p) == 0) g_zero[r->kind]++;
 }
@@ -748,3 +751,4 @@ moonbit_string_t moonuia_document_text(void *r, int32_t limit) {
 
 // The SDK defines property constants in the header. Keep one UIA translation unit.
 #include "text_range.h"
+#include "events.h"
