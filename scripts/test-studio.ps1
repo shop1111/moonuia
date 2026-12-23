@@ -64,7 +64,7 @@ try {
     }
     $gen = Start-Bridge 'generate'
     $payload = @{title=$header.title;process=$header.process;steps=@($end.steps)} | ConvertTo-Json -Depth 6 -Compress
-    $raw = $utf.GetBytes($payload)
+    $raw = $utf.GetBytes(([string][char]0xFEFF) + $payload)
     $gen.StandardInput.BaseStream.Write($raw,0,$raw.Length)
     $gen.StandardInput.Close()
     $code = (Read-Record $gen.StandardOutput).source

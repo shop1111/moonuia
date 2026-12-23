@@ -95,7 +95,11 @@ async fn run() -> Unit {
       emit({ "ids": ToJson::to_json(ids) })
     }
     [_, "generate"] => {
-      let req : Request = @json.from_json(@stdio.stdin.read_all().json())
+      // Windows PowerShell may write a UTF-8 preamble on redirected stdin.
+      let input = @stdio.stdin.read_all().text()
+      let req : Request = @json.from_json(
+        @json.parse(input.trim_start(chars="\u{feff}")),
+      )
       let code = @studio.generate(req.process, req.title, req.steps)
       emit({ "source": ToJson::to_json(code) })
     }
