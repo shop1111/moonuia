@@ -1,6 +1,10 @@
 ///|
+extern "C" fn verify_start() -> Bool = "verify_start"
+
+///|
 /// Exercise only the dedicated fixture. Check both identifiers before acting.
 fn main raise {
+  assert_true(verify_start())
   let args = @env.args()
   guard args.length() == 3 else { fail("Run scripts/integration.ps1") }
   let pid = @string.parse_int(args[1])
@@ -42,6 +46,7 @@ fn main raise {
   assert_eq(edit.value(), message)
   assert_eq(edit.document_text(max_length=4), "Moon")
   assert_true(edit.document_text().contains(message))
+  verify_text(edit)
   edit.set_value("")
   assert_eq(edit.value(), "")
   println("PASS Unicode Value and Text")

@@ -25,7 +25,8 @@ static const CLSID moonuia_CLSID_CUIAutomation = {
 static const IID moonuia_IID_IUIAutomation = {
   0x30cbe57d, 0xd9d0, 0x452a, {0xab, 0x13, 0x7a, 0xc5, 0xac, 0x48, 0x25, 0xee}};
 
-enum { K_ELEM, K_COND, K_WALKER, K_CACHE, K_ARRAY, K_PATTERN, K_NONE, K_COUNT };
+enum { K_ELEM, K_COND, K_WALKER, K_CACHE, K_ARRAY, K_PATTERN, K_NONE,
+       K_RANGE, K_RANGES, K_COUNT };
 
 // Every wrapper belongs to the creating COM apartment. Keep a non-owning list
 // so shutdown can invalidate escaped objects before releasing the UIA client.
@@ -744,3 +745,6 @@ moonbit_string_t moonuia_document_text(void *r, int32_t limit) {
   SysFreeString(text);
   return s;
 }
+
+// The SDK defines property constants in the header. Keep one UIA translation unit.
+#include "text_range.h"

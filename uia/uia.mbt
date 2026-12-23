@@ -380,8 +380,13 @@ pub fn Element::property(
   cached~ : Bool = false,
 ) -> PropValue raise UiaError {
   let vt = ffi_prop_fetch(self, prop, if cached { 1 } else { 0 })
+  take_variant(vt, "GetPropertyValue(\{prop})")
+}
+
+///|
+fn take_variant(vt : Int32, op : String) -> PropValue raise UiaError {
   defer ffi_prop_clear()
-  check("GetPropertyValue(\{prop})")
+  check(op)
   match vt {
     0 => Empty // VT_EMPTY
     8 => Str(ffi_prop_as_string()) // VT_BSTR

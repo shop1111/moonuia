@@ -7,6 +7,20 @@ import {
 }
 
 // Values
+pub const AttrBackgroundColor : Int32 = 40001
+
+pub const AttrFontName : Int32 = 40005
+
+pub const AttrFontSize : Int32 = 40006
+
+pub const AttrFontWeight : Int32 = 40007
+
+pub const AttrForegroundColor : Int32 = 40008
+
+pub const AttrIsItalic : Int32 = 40014
+
+pub const AttrIsReadOnly : Int32 = 40015
+
 pub const ControlAppBar : Int32 = 50040
 
 pub const ControlButton : Int32 = 50000
@@ -108,6 +122,8 @@ pub const PatternScrollItem : Int32 = 10017
 pub const PatternSelectionItem : Int32 = 10010
 
 pub const PatternText : Int32 = 10014
+
+pub const PatternText2 : Int32 = 10024
 
 pub const PatternToggle : Int32 = 10015
 
@@ -248,11 +264,13 @@ pub fn Element::cached_name(Self) -> String raise UiaError
 pub fn Element::cached_native_window_handle(Self) -> Int64 raise UiaError
 pub fn Element::cached_process_id(Self) -> Int32 raise UiaError
 pub fn Element::cached_rect(Self) -> FixedArray[Double] raise UiaError
+pub fn Element::caret_range(Self) -> (TextRange, Bool) raise UiaError
 pub fn Element::class_name(Self) -> String raise UiaError
 pub fn Element::close_window(Self) -> Unit raise UiaError
 pub fn Element::collapse(Self) -> Unit raise UiaError
 pub fn Element::com_refcount(Self) -> Int32
 pub fn Element::control_type(Self) -> Int32 raise UiaError
+pub fn Element::document_range(Self) -> TextRange raise UiaError
 pub fn Element::document_text(Self, max_length? : Int32) -> String raise UiaError
 pub fn Element::expand(Self) -> Unit raise UiaError
 pub fn Element::expand_state(Self) -> ExpandCollapseState raise UiaError
@@ -276,6 +294,8 @@ pub fn Element::native_window_handle(Self) -> Int64 raise UiaError
 pub fn Element::process_id(Self) -> Int32 raise UiaError
 pub fn Element::process_name(Self) -> String raise UiaError
 pub fn Element::property(Self, Int32, cached? : Bool) -> PropValue raise UiaError
+pub fn Element::range_from_child(Self, Self) -> TextRange raise UiaError
+pub fn Element::range_from_point(Self, Int32, Int32) -> TextRange raise UiaError
 pub fn Element::range_max(Self) -> Double raise UiaError
 pub fn Element::range_min(Self) -> Double raise UiaError
 pub fn Element::range_value(Self) -> Double raise UiaError
@@ -292,14 +312,22 @@ pub fn Element::set_value(Self, String) -> Unit raise UiaError
 pub fn Element::set_window_state(Self, WindowVisualState) -> Unit raise UiaError
 pub fn Element::snapshot(Self, max_depth? : Int32, max_nodes? : Int32, view? : View, redact_names? : Bool) -> @json.Json raise UiaError
 pub fn Element::supports(Self, Int32) -> Bool raise UiaError
+pub fn Element::text_selection(Self) -> Array[TextRange] raise UiaError
 pub fn Element::toggle(Self) -> Unit raise UiaError
 pub fn Element::toggle_state(Self) -> ToggleState raise UiaError
 pub fn Element::unique(Self, Condition, scope? : Int32) -> Self raise UiaError
 pub fn Element::updated_cache(Self, CacheRequest) -> Self raise UiaError
 pub fn Element::value(Self) -> String raise UiaError
+pub fn Element::visible_ranges(Self) -> Array[TextRange] raise UiaError
 pub fn Element::wait_for(Self, Condition, scope? : Int32, timeout_ms? : Int32, interval_ms? : Int32) -> Self raise UiaError
 pub fn Element::wait_gone(Self, Condition, scope? : Int32, timeout_ms? : Int32, interval_ms? : Int32) -> Unit raise UiaError
 pub fn Element::window_state(Self) -> WindowVisualState raise UiaError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Endpoint {
+  Start
+  End
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ExpandCollapseState {
@@ -328,6 +356,36 @@ pub struct Stats {
   after_uninit : Int64
 }
 pub impl Show for Stats
+
+type TextRange
+pub fn TextRange::add_to_selection(Self) -> Unit raise UiaError
+pub fn TextRange::align_endpoint(Self, Endpoint, Self, Endpoint) -> Unit raise UiaError
+pub fn TextRange::attribute(Self, Int32) -> PropValue raise UiaError
+pub fn TextRange::children(Self) -> Array[Element] raise UiaError
+pub fn TextRange::clone(Self) -> Self raise UiaError
+pub fn TextRange::compare_endpoint(Self, Endpoint, Self, Endpoint) -> Int32 raise UiaError
+pub fn TextRange::enclosing_element(Self) -> Element raise UiaError
+pub fn TextRange::expand_to(Self, TextUnit) -> Unit raise UiaError
+pub fn TextRange::find(Self, String, backward? : Bool, ignore_case? : Bool) -> Self? raise UiaError
+pub fn TextRange::move_by(Self, TextUnit, Int32) -> Int32 raise UiaError
+pub fn TextRange::move_endpoint(Self, Endpoint, TextUnit, Int32) -> Int32 raise UiaError
+pub fn TextRange::rectangles(Self) -> Array[(Double, Double, Double, Double)] raise UiaError
+pub fn TextRange::remove_from_selection(Self) -> Unit raise UiaError
+pub fn TextRange::same(Self, Self) -> Bool raise UiaError
+pub fn TextRange::scroll_into_view(Self, align_top? : Bool) -> Unit raise UiaError
+pub fn TextRange::select(Self) -> Unit raise UiaError
+pub fn TextRange::text(Self, max_length? : Int32) -> String raise UiaError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum TextUnit {
+  Character
+  Format
+  Word
+  Line
+  Paragraph
+  Page
+  Document
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) enum ToggleState {

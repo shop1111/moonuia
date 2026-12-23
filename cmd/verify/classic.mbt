@@ -1,6 +1,7 @@
 ///|
 /// Use a second process and standard Win32 controls via Windows Forms.
 fn verify_classic(run_id : Int32) -> Unit raise {
+  println("Starting classic fixture")
   let title = "moonuia classic \{run_id}"
   let system = @env.get_env_var("SystemRoot").unwrap_or("C:\\Windows")
   let exe = "\{system}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
