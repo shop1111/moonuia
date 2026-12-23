@@ -1,4 +1,4 @@
-param([switch]$Release)
+param([switch]$Release, [string]$TargetDir = '_build')
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 $ready = Join-Path ([IO.Path]::GetTempPath()) ("moonuia-" + [guid]::NewGuid() + ".txt")
@@ -6,7 +6,7 @@ $fixture = $null
 $png = "$ready.png"
 try {
     $mode = if ($Release) { 'release' } else { 'debug' }
-    $flags = @()
+    $flags = @('--target-dir', $TargetDir)
     if ($Release) { $flags += '--release' }
     moon build @flags
     if ($LASTEXITCODE) { throw 'Build failed' }
@@ -18,7 +18,7 @@ try {
         Start-Sleep -Milliseconds 100
     }
     $hwnd = [long][IO.File]::ReadAllText($ready)
-    $bin = "_build/native/$mode/build/cmd"
+    $bin = "$TargetDir/native/$mode/build/cmd"
     $cli = "$bin/moonuia/moonuia.exe"
     $rows = & $cli list --pid $fixture.Id | ConvertFrom-Json
     if ($LASTEXITCODE -or $rows.hwnd -ne "$hwnd") { throw 'Unexpected window list' }
@@ -52,7 +52,12 @@ try {
         $color = $bitmap.GetPixel($x,$y)
         if ($color.R -ne 35 -or $color.G -ne 104 -or $color.B -ne 171) { throw "PNG pixel mismatch $color" }
     } finally { $bitmap.Dispose() }
-    Write-Output 'PASS decoded PNG dimensions and RGB sample'
+    $digest = (Get-FileHash -LiteralPath $png).Hash
+    $duplicate = & $cli capture --hwnd $hwnd --out $png | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 1 -or !$duplicate.error -or (Get-FileHash -LiteralPath $png).Hash -ne $digest) {
+        throw 'Existing PNG was not preserved'
+    }
+    Write-Output 'PASS decoded PNG dimensions, RGB sample and no overwrite'
     & "$bin/verify/verify.exe" $fixture.Id $hwnd
     if ($LASTEXITCODE) { throw 'UIA integration failed' }
     if (!$fixture.WaitForExit(8000)) { throw 'WindowPattern.Close failed' }

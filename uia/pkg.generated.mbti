@@ -223,6 +223,8 @@ pub const PropIsOffscreen : Int32 = 30022
 
 pub const PropIsPassword : Int32 = 30019
 
+pub const PropIsTextPatternAvailable : Int32 = 30040
+
 pub const PropIsValuePatternAvailable : Int32 = 30043
 
 pub const PropLocalizedControlType : Int32 = 30004
@@ -324,9 +326,17 @@ pub(all) suberror UiaError {
   InvalidArgument(String)
   Ambiguous(Int32)
 }
+pub fn UiaError::is_unsupported(Self) -> Bool
 pub impl Show for UiaError
 
 // Types and methods
+pub(all) enum AttributeValue {
+  Flag(Bool)
+  Number(Int32)
+  Decimal(Double)
+  Label(String)
+}
+
 type CacheRequest
 
 #derive(Eq, @debug.Debug)
@@ -540,6 +550,7 @@ pub fn TextRange::compare_endpoint(Self, Endpoint, Self, Endpoint) -> Int32 rais
 pub fn TextRange::enclosing_element(Self) -> Element raise UiaError
 pub fn TextRange::expand_to(Self, TextUnit) -> Unit raise UiaError
 pub fn TextRange::find(Self, String, backward? : Bool, ignore_case? : Bool) -> Self? raise UiaError
+pub fn TextRange::find_attribute(Self, Int32, AttributeValue, backward? : Bool) -> Self? raise UiaError
 pub fn TextRange::move_by(Self, TextUnit, Int32) -> Int32 raise UiaError
 pub fn TextRange::move_endpoint(Self, Endpoint, TextUnit, Int32) -> Int32 raise UiaError
 pub fn TextRange::rectangles(Self) -> Array[(Double, Double, Double, Double)] raise UiaError

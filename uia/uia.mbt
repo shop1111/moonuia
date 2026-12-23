@@ -131,7 +131,22 @@ fn uia_hr_name(hr : Int32) -> String? {
     0x80040204U => Some("UIA_E_NOTSUPPORTED")
     0x80131509U => Some("UIA_E_INVALIDOPERATION")
     0x80131505U => Some("UIA_E_TIMEOUT")
+    0x80131515U => Some("COR_E_NOTSUPPORTED")
     _ => None
+  }
+}
+
+///|
+/// Providers can advertise a pattern but omit an individual operation.
+pub fn UiaError::is_unsupported(self : UiaError) -> Bool {
+  match self {
+    PatternNotSupported(_) => true
+    ComError(hr~, ..) =>
+      match hr.reinterpret_as_uint() {
+        0x80040204U | 0x80131515U | 0x80004001U => true
+        _ => false
+      }
+    _ => false
   }
 }
 

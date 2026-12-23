@@ -31,4 +31,20 @@ jobs:
       - run: moon run examples/inspect
       - name: Exercise the Windows desktop provider in a separate process
         run: ./scripts/integration.ps1 -Release
+      - name: Run native and desktop tests with MSVC AddressSanitizer
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $version = (Get-Content -Encoding UTF8 -LiteralPath "$vs/VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt").Trim()
+          $tools = "$vs/VC/Tools/MSVC/$version/bin/Hostx64/x64"
+          $env:PATH = "$tools;$env:PATH"
+          $env:CL = '/fsanitize=address'
+          $env:LINK = '/DEBUG'
+          $env:ASAN_OPTIONS = 'detect_leaks=0'
+          moon test --target native --target-dir _build/asan
+          if ($LASTEXITCODE) { throw 'ASan test failed' }
+          ./scripts/integration.ps1 -TargetDir _build/asan
+          $deps = & "$tools/dumpbin.exe" /dependents _build/asan/native/debug/build/cmd/verify/verify.exe
+          if (!($deps -match 'clang_rt.asan')) { throw 'Missing sanitizer runtime' }
       - run: moon package --list

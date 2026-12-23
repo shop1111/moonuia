@@ -39,7 +39,11 @@ fn verify_text(edit : @uia.Element) -> Unit raise {
   assert_eq(next.text(), "l")
   next.expand_to(Word)
   assert_true(next.text().contains("Alpha"))
-  assert_true(word.attribute(@uia.AttrFontName) is Str(_))
+  guard word.attribute(@uia.AttrFontName) is Str(font) else {
+    fail("missing font")
+  }
+  assert_true(doc.find_attribute(@uia.AttrFontName, Label(font)) is Some(_))
+  assert_true(doc.find_attribute(@uia.AttrIsReadOnly, Flag(false)) is Some(_))
   if edit.supports(@uia.PatternText2) {
     let (caret, _) = edit.caret_range()
     assert_true(caret.compare_endpoint(Start, caret, End) == 0)

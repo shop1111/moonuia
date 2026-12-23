@@ -39,6 +39,10 @@ $table = [Data.DataTable]::new()
 $window.FindName('orders').ItemsSource = $table.DefaultView
 $swatch = $window.FindName('swatch')
 $pointer = $window.FindName('pointer')
+$swatch.Add_MouseDown({
+    param($sender,$eventArgs)
+    if ($eventArgs.ChangedButton -ne 'Left') { $pointer.Text = $eventArgs.ChangedButton.ToString() }
+})
 $swatch.Add_MouseWheel({ param($sender,$eventArgs) $pointer.Text = "Wheel $($eventArgs.Delta)" })
 $swatch.Add_MouseLeftButtonDown({
     param($sender,$eventArgs)

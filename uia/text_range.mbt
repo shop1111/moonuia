@@ -49,6 +49,52 @@ fn Endpoint::id(self : Endpoint) -> Int32 {
 pub const PatternText2 : Int32 = 10024
 
 ///|
+pub const PropIsTextPatternAvailable : Int32 = 30040
+
+///|
+pub(all) enum AttributeValue {
+  Flag(Bool)
+  Number(Int32)
+  Decimal(Double)
+  Label(String)
+}
+
+///|
+#borrow(r, text)
+extern "C" fn ffi_find_attribute(
+  r : TextRange,
+  id : Int32,
+  vt : Int32,
+  n : Int32,
+  real : Double,
+  text : String,
+  backward : Bool,
+) -> TextRange = "moonuia_find_attribute"
+
+///|
+/// Find a consecutive span with a scalar UIA text attribute, such as FontName.
+pub fn TextRange::find_attribute(
+  self : TextRange,
+  id : Int32,
+  value : AttributeValue,
+  backward~ : Bool = false,
+) -> TextRange? raise UiaError {
+  let (vt, n, real, text) = match value {
+    Flag(b) => (11, if b { 1 } else { 0 }, 0.0, "")
+    Number(i) => (3, i, 0.0, "")
+    Decimal(v) => (5, 0, v, "")
+    Label(s) => (8, 0, 0.0, s)
+  }
+  let result = ffi_find_attribute(self, id, vt, n, real, text, backward)
+  check("TextRange.FindAttribute")
+  if ffi_range_null(result) {
+    None
+  } else {
+    Some(result)
+  }
+}
+
+///|
 pub const AttrBackgroundColor : Int32 = 40001
 
 ///|

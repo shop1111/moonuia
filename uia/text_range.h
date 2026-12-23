@@ -78,6 +78,28 @@ int moonuia_range_attr(void *r, int attr) {
   return g_var.vt;
 }
 
+void *moonuia_find_attribute(void *r, int attr, int vt, int number, double real,
+                             moonbit_string_t text, int backward) {
+  if (!PTR(r)) return invalid(K_RANGE);
+  IUIAutomationTextRange *out = NULL;
+  VARIANT v;
+  VariantInit(&v);
+  v.vt = (VARTYPE)vt;
+  switch (vt) {
+    case VT_I4: v.lVal = number; break;
+    case VT_BOOL: v.boolVal = number ? VARIANT_TRUE : VARIANT_FALSE; break;
+    case VT_R8: v.dblVal = real; break;
+    case VT_BSTR:
+      v.bstrVal = mbt_to_bstr(text);
+      if (!v.bstrVal) { g_last_hr = E_OUTOFMEMORY; return wrap(NULL,K_RANGE); }
+      break;
+    default: g_last_hr = E_INVALIDARG; return wrap(NULL,K_RANGE);
+  }
+  g_last_hr = IUIAutomationTextRange_FindAttribute(RANGE(r),attr,v,backward,&out);
+  VariantClear(&v);
+  return wrap(out,K_RANGE);
+}
+
 int moonuia_range_compare(void *r, void *other, int endpoint, int target) {
   int result = 0;
   if (!PTR(r) || !PTR(other)) g_last_hr = E_POINTER;

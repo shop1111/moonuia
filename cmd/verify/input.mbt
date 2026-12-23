@@ -55,6 +55,10 @@ fn verify_input(
   @uia.wait_until(() => pointer.name() == "Wheel -240") catch {
     err => fail("wheel failed, state=\{pointer.name()}, error=\{err}")
   }
+  swatch.click(button=Right)
+  @uia.wait_until(() => pointer.name() == "Right")
+  swatch.click(button=Middle)
+  @uia.wait_until(() => pointer.name() == "Middle")
   swatch.drag_to(swatch, from=(10, 10), to=(160, 10))
   @uia.wait_until(() => pointer.name() == "Dragged") catch {
     err => fail("drag failed, state=\{pointer.name()}, error=\{err}")
