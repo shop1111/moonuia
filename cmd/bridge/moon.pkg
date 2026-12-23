@@ -1,0 +1,11 @@
+import {
+  "moonbitlang/core/env",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/async",
+  "moonbitlang/async/stdio",
+  "shop1111/moonuia/studio",
+  "shop1111/moonuia/uia",
+}
+
+pkgtype(kind: "executable")

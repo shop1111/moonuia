@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
-    moon build --release --target native
+    moon build --release --target native cmd/moonuia cmd/bridge
     if ($LASTEXITCODE) { throw 'Release build failed' }
     $moonHome = if ($env:MOON_HOME) {
         $env:MOON_HOME
@@ -26,6 +26,9 @@ try {
     if ($notice -notmatch 'Copyright') { throw 'Review runtime licensing' }
     Set-Content -Value $notice -Encoding UTF8 -LiteralPath "$stage/NOTICE-MoonBit-runtime.txt"
     $files = 'moonuia.exe','README.md','LICENSE','NOTICE-MoonBit-core.txt','LICENSE-MoonBit-core.txt','MoonBit-toolchain-credits.md','NOTICE-MoonBit-runtime.txt'
+    Copy-Item -LiteralPath '_build/native/release/build/cmd/bridge/bridge.exe','tools/Studio.xaml','tools/Studio.ps1','tools/Studio.cmd' -Destination $stage.FullName
+    Copy-Item -LiteralPath '.mooncakes/moonbitlang/async/LICENSE' -Destination "$stage/LICENSE-MoonBit-async.txt"
+    $files += 'bridge.exe','Studio.xaml','Studio.ps1','Studio.cmd','LICENSE-MoonBit-async.txt'
     $paths = $files | ForEach-Object { Join-Path $stage.FullName $_ }
     Compress-Archive -LiteralPath $paths -DestinationPath $archive -Force
     $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash.ToLowerInvariant()

@@ -1,0 +1,31 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "shop1111/moonuia/studio"
+
+import {
+  "moonbitlang/core/json",
+  "shop1111/moonuia/uia",
+}
+
+// Values
+pub fn append(Array[Step], Step) -> Unit raise @uia.UiaError
+
+pub fn generate(String, String, Array[Step]) -> String raise @uia.UiaError
+
+pub fn resolve(@uia.Element, @uia.Event, values? : Bool) -> Step? raise @uia.UiaError
+
+// Errors
+
+// Types and methods
+#derive(Eq, @json.FromJson, @json.ToJson)
+pub(all) struct Step {
+  kind : String
+  control : Int32
+  id : String
+  name : String
+  value : String
+}
+pub fn Step::selector(Self) -> String raise @uia.UiaError
+
+// Type aliases
+
+// Traits
