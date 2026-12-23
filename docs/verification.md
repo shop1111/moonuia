@@ -6,6 +6,7 @@
 
 ```powershell
 moon version --all
+moon update
 moon fmt --check
 moon check --target native --deny-warn
 moon build --release
@@ -49,6 +50,10 @@ python scripts/compare_trees.py _build/client.json _build/managed.json
 
 该脚本把路径、控件类型、名称、标识、类、矩形和运行时 ID 逐行比较。托管 UIA 与 COM 的提供程序、标题栏代理、缩放坐标和抓取时刻可能不同。插入一个节点也会改变后续路径。对照结果用于排查差异，不作为自动判分依据。文件可能含窗口内容，请保留在本地。
 
+## 0.3.0 新增验证
+
+[Studio 验证说明](studio.md)列出本地 OCR、应用兼容性、布局缩放、异步订阅、脚本录制与回放的复测命令。事件消费、OCR 和录制工作进程依赖 [moonbitlang/async](https://github.com/moonbitlang/async)（Apache-2.0）。
+
 ## 调用路径
 
 1. 在 MoonBit 中构造 `Condition`，让 UIA 按指定范围查询。高层 `windows` 仅检查桌面直接子元素，`unique` 在给定窗口内检查匹配数量。
@@ -60,7 +65,7 @@ python scripts/compare_trees.py _build/client.json _build/managed.json
 
 ## 分发命令行工具
 
-[GitHub Releases](https://github.com/shop1111/moonuia/releases) 提供 Windows x64 命令行压缩包和 SHA-256 校验文件。在 PowerShell 7 中运行 `./scripts/package-cli.ps1` 可从源码重新构建。脚本仅收集命令行程序、README、许可证和工具链声明。压缩包在 `_build` 下生成。构建时间和工具链变化可能影响文件哈希。
+[GitHub Releases](https://github.com/shop1111/moonuia/releases) 提供 Windows x64 命令行压缩包和 SHA-256 校验文件。在 PowerShell 7 中运行 `./scripts/package-cli.ps1` 可从源码重新构建。脚本收集命令行程序、Studio 界面与工作进程、README、许可证和工具链声明。另见 [Studio 录制回放与兼容性验证](studio.md)。压缩包在 `_build` 下生成。构建时间和工具链变化可能影响文件哈希。
 
 ## References
 

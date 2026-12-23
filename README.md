@@ -6,7 +6,13 @@
 
 库采用 MoonBit Native 和 Windows SDK 自带的 COM 接口。运行库不依赖 Python、Node、PowerShell 服务或浏览器驱动。[Windows x64 命令行工具](https://github.com/shop1111/moonuia/releases) 可直接列出窗口、导出 JSON 控件树或保存可见窗口区域的 PNG。
 
-**0.2.0** 增加四类事件订阅、真实键鼠输入、屏幕截图、文本范围、滚动、表格、多选与窗口变换。参阅[操作示例和能力对照](https://github.com/shop1111/moonuia/blob/main/docs/desktop.md)。
+## 通过 Studio 检查、录制并生成 MoonBit 项目
+
+[下载 Windows x64 工具包](https://github.com/shop1111/moonuia/releases/tag/v0.3.0)，完整解压后打开 `Studio.cmd`。选择窗口，读取控件树，搜索或拾取控件。开始录制，在目标应用执行操作，停止后核对步骤并导出项目。在新目录执行 `moon run main` 回放。无需安装 MoonBit 即可使用检查器，编译回放需要下方工具链。
+
+Studio 使用 Windows PowerShell 5.1 和 WPF 显示界面，以 MoonBit 处理录制和生成。只录制所选窗口的 UIA 动作，默认关闭明文输入记录。标题、控件名称和手动参数可能含隐私信息。请先在测试窗口试用。参阅[Studio 图文指南、真实应用测试与已知限制](https://github.com/shop1111/moonuia/blob/main/docs/studio.md)。
+
+**0.3.0** 还提供异步事件消费、模板查找、截图标注和本地 OCR。仅 OCR 模块需要调用 Windows PowerShell 与系统 OCR 语言包。升级已有依赖可运行 `moon add --upgrade shop1111/moonuia`。更多[桌面操作示例](https://github.com/shop1111/moonuia/blob/main/docs/desktop.md)。
 
 ## 先运行一个只读示例
 
@@ -16,6 +22,7 @@
 git clone https://github.com/shop1111/moonuia.git
 Set-Location moonuia
 moon version --all
+moon update
 moon run examples/inspect
 ```
 
@@ -128,7 +135,8 @@ dump 输出单个 JSON 值。遍历通过 CacheRequest 批量读取每个节点�
 | 操作 | `supports` 探测能力。支持 Invoke、Value、Text 文档读取、Toggle、SelectionItem、ExpandCollapse、RangeValue、ScrollItem 和 Window 的常用操作 |
 | 事件 | `on_event`、`on_properties`、`on_structure`、`on_focus`，用 `next` 读取，`dropped` 检查丢弃数量，`close` 取消 |
 | 键鼠 | `activate`、`set_focus`、`hotkey`、`press`、`type_text`、`move_mouse`、`click`、`wheel`、`drag_to` |
-| 截图 | `capture`、`screenshot`、`pixel`、`png`、`save_png` |
+| 截图 | `capture`、`screenshot`、`pixel`、`png`、`save_png`、`crop`、`locate`、`outline` |
+| 可选包 | `/stream` 异步等待和取消，`/ocr` 文字与词框，`/studio` 动作解析和脚本生成 |
 | 文本 | `document_range`、`text_selection`、`visible_ranges`、`caret_range`、`range_from_point`、`find`、`find_attribute`、`move_endpoint`、`select` |
 | 容器和窗口 | `selected_items`、`grid_size`、`cell`、`column_headers`、`scroll_to`、`scroll`、`move_to`、`resize`、`close_and_wait` |
 
@@ -148,6 +156,7 @@ moon check --target native --deny-warn
 moon build --release
 moon test
 ./scripts/integration.ps1 -Release
+./scripts/test-studio.ps1 -WithGui
 moon info
 moon package --list
 ```

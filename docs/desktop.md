@@ -100,9 +100,9 @@ fn evidence(button : @uia.Element, path : String) -> Unit raise @uia.UiaError {
 
 | 参考接口 | 本版补齐 | 仍需注意 |
 | --- | --- | --- |
-| [uiautomation-rs events](https://docs.rs/uiautomation/latest/uiautomation/events/index.html) | 四类订阅、独立有界队列、溢出计数、注销 | 当前通过同步 next 消费，尚无 MoonBit async 流 |
+| [uiautomation-rs events](https://docs.rs/uiautomation/latest/uiautomation/events/index.html) | 四类订阅、独立有界队列、溢出计数、注销 | 支持同步 next 与 [异步消费](studio.md)，仍需同一线程访问 UIA |
 | [uiautomation-rs patterns](https://docs.rs/uiautomation/latest/uiautomation/patterns/index.html) | 活动文本范围、光标、Grid、GridItem、Selection、Table、Scroll、Transform | 未覆盖所有 TextRange2/3、虚拟化和自定义模式 |
 | [pywinauto BaseWrapper](https://pywinauto.readthedocs.io/en/latest/code/pywinauto.base_wrapper.html) | 点击、拖动、组合键、可见区域截图 | 不提供任意后台输入、跨窗口拖放、按键脚本解析 |
-| [FlaUI Capture](https://github.com/FlaUI/FlaUI/blob/main/src/FlaUI.Core/Capturing/Capture.cs) | 屏幕、区域和控件截图，RGB 采样和 PNG 编码 | 未提供视频录制、图片标注或视觉定位 |
+| [FlaUI Capture](https://github.com/FlaUI/FlaUI/blob/main/src/FlaUI.Core/Capturing/Capture.cs) | 屏幕、区域和控件截图，RGB 采样和 PNG 编码 | 另支持[标注、同尺寸模板匹配与本机 OCR](studio.md)，未提供视频录制 |
 
 建议先执行 `./scripts/integration.ps1 -Release`。真实验证程序包含[输入](../cmd/verify/input.mbt)、[事件](../cmd/verify/events.mbt)、[范围](../cmd/verify/text.mbt)和[数据容器](../cmd/verify/containers.mbt)四组可复用的操作与断言。

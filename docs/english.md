@@ -2,6 +2,12 @@
 
 Use MoonBit Native to inspect and drive Windows applications through the UI Automation COM client. You can locate controls by accessible properties, wait for an outcome and export bounded JSON trees. The only native dependencies are Windows system libraries.
 
+## Studio and optional packages
+
+Download the [Windows x64 bundle](https://github.com/shop1111/moonuia/releases/tag/v0.3.0), extract all files and open `Studio.cmd` with Windows PowerShell 5.1 and WPF. The interface is in Chinese. Select a window, click 读取控件树 to inspect it, then 开始录制 to record semantic UIA events. Text recording requires opt-in. Stop with 停止 and review the generated code. 导出 MoonBit 项目 creates a new project. Restore the test window to its initial state and run `moon run main` from the export directory. Titles, accessible names and explicit input can contain sensitive data.
+
+See [Studio](studio.md) for limitations. Use `/stream` for cancellable event waits, `/studio` to generate scripts and `/ocr` to recognize words in a screenshot via local Windows PowerShell and Windows OCR. Screenshot methods include crop, locate and outline in absolute screen coordinates.
+
 ## Install
 
 Use Windows x64, MoonBit with moonc 1.0.0-rc1 or later, MSVC x64 and the Windows SDK. In your MoonBit module run `moon add shop1111/moonuia`. Set your preferred target to native or pass `--target native`.
