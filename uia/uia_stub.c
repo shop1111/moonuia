@@ -753,3 +753,4 @@ moonbit_string_t moonuia_document_text(void *r, int32_t limit) {
 #include "text_range.h"
 #include "events.h"
 #include "capture.h"
+#include "input.h"

@@ -20,12 +20,25 @@ Add-Type -AssemblyName PresentationFramework
     <TextBlock Name="result" Text="Waiting"/>
     <Button Name="change" Content="Add child"/>
     <TextBlock Name="swatch" Height="32" Background="#2368AB" Text="Capture test"/>
+    <TextBlock Name="pointer" Text="Ready"/>
   </StackPanel>
 </Window>
 "@
 $window = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($markup))
 $result = $window.FindName('result')
 $panel = $window.FindName('panel')
+$swatch = $window.FindName('swatch')
+$pointer = $window.FindName('pointer')
+$swatch.Add_MouseWheel({ param($sender,$eventArgs) $pointer.Text = "Wheel $($eventArgs.Delta)" })
+$swatch.Add_MouseLeftButtonDown({
+    param($sender,$eventArgs)
+    $script:mouseStart = $eventArgs.GetPosition($sender).X
+    if ($eventArgs.ClickCount -eq 2) { $pointer.Text = 'Double click' }
+})
+$swatch.Add_MouseLeftButtonUp({
+    param($sender,$eventArgs)
+    if ($eventArgs.GetPosition($sender).X - $script:mouseStart -gt 50) { $pointer.Text = 'Dragged' }
+})
 $window.FindName('change').Add_Click({
     $child = [Windows.Controls.Button]::new()
     $child.Content = 'Dynamic child'
@@ -36,6 +49,7 @@ $timer.Interval = [TimeSpan]::FromMilliseconds(180)
 $timer.Add_Tick({ $timer.Stop(); $result.Text = 'Applied' })
 $window.FindName('apply').Add_Click({ $timer.Start() })
 $window.Add_ContentRendered({
+    [void]$window.Activate()
     $handle = [Windows.Interop.WindowInteropHelper]::new($window).Handle.ToInt64()
     [IO.File]::WriteAllText($Ready, "$handle")
 })

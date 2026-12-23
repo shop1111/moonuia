@@ -115,6 +115,48 @@ pub const EventWindowClosed : Int32 = 20017
 
 pub const EventWindowOpened : Int32 = 20016
 
+pub const KeyAlt : Int32 = 18
+
+pub const KeyBackspace : Int32 = 8
+
+pub const KeyControl : Int32 = 17
+
+pub const KeyDelete : Int32 = 46
+
+pub const KeyDown : Int32 = 40
+
+pub const KeyEnd : Int32 = 35
+
+pub const KeyEnter : Int32 = 13
+
+pub const KeyEscape : Int32 = 27
+
+pub const KeyF1 : Int32 = 112
+
+pub const KeyF12 : Int32 = 123
+
+pub const KeyHome : Int32 = 36
+
+pub const KeyInsert : Int32 = 45
+
+pub const KeyLeft : Int32 = 37
+
+pub const KeyPageDown : Int32 = 34
+
+pub const KeyPageUp : Int32 = 33
+
+pub const KeyRight : Int32 = 39
+
+pub const KeyShift : Int32 = 16
+
+pub const KeySpace : Int32 = 32
+
+pub const KeyTab : Int32 = 9
+
+pub const KeyUp : Int32 = 38
+
+pub const KeyWin : Int32 = 91
+
 pub const KindArray : Int32 = 4
 
 pub const KindCondition : Int32 = 1
@@ -209,6 +251,8 @@ pub fn control_type_name(Int32) -> String
 
 pub fn control_view_walker() -> Walker raise UiaError
 
+pub fn cursor_position() -> (Int32, Int32) raise UiaError
+
 pub fn desktop_bounds() -> Region
 
 pub fn focused_element() -> Element? raise UiaError
@@ -276,6 +320,7 @@ type CacheRequest
 type Condition
 
 type Element
+pub fn Element::activate(Self) -> Unit raise UiaError
 pub fn Element::add_to_selection(Self) -> Unit raise UiaError
 pub fn Element::automation_id(Self) -> String raise UiaError
 pub fn Element::bounds(Self) -> Region raise UiaError
@@ -289,12 +334,15 @@ pub fn Element::cached_process_id(Self) -> Int32 raise UiaError
 pub fn Element::cached_rect(Self) -> FixedArray[Double] raise UiaError
 pub fn Element::caret_range(Self) -> (TextRange, Bool) raise UiaError
 pub fn Element::class_name(Self) -> String raise UiaError
+pub fn Element::click(Self, button? : MouseButton, double_click? : Bool, offset? : (Int32, Int32)) -> Unit raise UiaError
+pub fn Element::clickable_point(Self) -> (Int32, Int32)? raise UiaError
 pub fn Element::close_window(Self) -> Unit raise UiaError
 pub fn Element::collapse(Self) -> Unit raise UiaError
 pub fn Element::com_refcount(Self) -> Int32
 pub fn Element::control_type(Self) -> Int32 raise UiaError
 pub fn Element::document_range(Self) -> TextRange raise UiaError
 pub fn Element::document_text(Self, max_length? : Int32) -> String raise UiaError
+pub fn Element::drag_to(Self, Self, from? : (Int32, Int32), to? : (Int32, Int32), steps? : Int32, button? : MouseButton) -> Unit raise UiaError
 pub fn Element::expand(Self) -> Unit raise UiaError
 pub fn Element::expand_state(Self) -> ExpandCollapseState raise UiaError
 pub fn Element::find_all(Self, Int32, Condition) -> Array[Self] raise UiaError
@@ -303,6 +351,7 @@ pub fn Element::find_first(Self, Int32, Condition) -> Self? raise UiaError
 pub fn Element::framework_id(Self) -> String raise UiaError
 pub fn Element::has_keyboard_focus(Self, cached? : Bool) -> Bool raise UiaError
 pub fn Element::help_text(Self, cached? : Bool) -> String raise UiaError
+pub fn Element::hotkey(Self, Array[Int32]) -> Unit raise UiaError
 pub fn Element::invoke(Self) -> Unit raise UiaError
 pub fn Element::is_enabled(Self, cached? : Bool) -> Bool raise UiaError
 pub fn Element::is_keyboard_focusable(Self, cached? : Bool) -> Bool raise UiaError
@@ -312,11 +361,13 @@ pub fn Element::is_read_only(Self) -> Bool raise UiaError
 pub fn Element::is_released(Self) -> Bool
 pub fn Element::is_selected(Self) -> Bool raise UiaError
 pub fn Element::localized_control_type(Self, cached? : Bool) -> String raise UiaError
+pub fn Element::move_mouse(Self, offset? : (Int32, Int32)) -> Unit raise UiaError
 pub fn Element::name(Self) -> String raise UiaError
 pub fn Element::native_window_handle(Self) -> Int64 raise UiaError
 pub fn Element::on_event(Self, Int32, scope? : Int32, capacity? : Int32) -> Subscription raise UiaError
 pub fn Element::on_properties(Self, Array[Int32], scope? : Int32, capacity? : Int32) -> Subscription raise UiaError
 pub fn Element::on_structure(Self, scope? : Int32, capacity? : Int32) -> Subscription raise UiaError
+pub fn Element::press(Self, Int32) -> Unit raise UiaError
 pub fn Element::process_id(Self) -> Int32 raise UiaError
 pub fn Element::process_name(Self) -> String raise UiaError
 pub fn Element::property(Self, Int32, cached? : Bool) -> PropValue raise UiaError
@@ -342,12 +393,14 @@ pub fn Element::supports(Self, Int32) -> Bool raise UiaError
 pub fn Element::text_selection(Self) -> Array[TextRange] raise UiaError
 pub fn Element::toggle(Self) -> Unit raise UiaError
 pub fn Element::toggle_state(Self) -> ToggleState raise UiaError
+pub fn Element::type_text(Self, String) -> Unit raise UiaError
 pub fn Element::unique(Self, Condition, scope? : Int32) -> Self raise UiaError
 pub fn Element::updated_cache(Self, CacheRequest) -> Self raise UiaError
 pub fn Element::value(Self) -> String raise UiaError
 pub fn Element::visible_ranges(Self) -> Array[TextRange] raise UiaError
 pub fn Element::wait_for(Self, Condition, scope? : Int32, timeout_ms? : Int32, interval_ms? : Int32) -> Self raise UiaError
 pub fn Element::wait_gone(Self, Condition, scope? : Int32, timeout_ms? : Int32, interval_ms? : Int32) -> Unit raise UiaError
+pub fn Element::wheel(Self, Int32, horizontal? : Bool, offset? : (Int32, Int32)) -> Unit raise UiaError
 pub fn Element::window_state(Self) -> WindowVisualState raise UiaError
 
 #derive(Eq, @debug.Debug)
@@ -378,6 +431,13 @@ pub(all) enum ExpandCollapseState {
   Expanded
   PartiallyExpanded
   LeafNode
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum MouseButton {
+  Left
+  Right
+  Middle
 }
 
 pub(all) enum PropValue {
