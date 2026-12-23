@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Ready)
+﻿param([Parameter(Mandatory)][string]$Ready, [int]$WatchdogMinutes=2)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework
 [xml]$markup = @"
@@ -68,7 +68,7 @@ $window.Add_ContentRendered({
     [IO.File]::WriteAllText($Ready, "$handle")
 })
 $watchdog = [Windows.Threading.DispatcherTimer]::new()
-$watchdog.Interval = [TimeSpan]::FromMinutes(2)
+$watchdog.Interval = [TimeSpan]::FromMinutes($WatchdogMinutes)
 $watchdog.Add_Tick({ $window.Close() })
 $watchdog.Start()
 [void]$window.ShowDialog()
