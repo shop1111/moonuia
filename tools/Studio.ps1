@@ -1,4 +1,4 @@
-﻿param([long]$TestWindow=0)
+﻿param([long]$TestWindow=0, [string]$TestRoot="$PSScriptRoot/../_build")
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase
 Add-Type @'
@@ -196,6 +196,7 @@ function Add-Action {
     $same = @($nodes | Where-Object { $_.Tag.controlTypeId -eq $node.controlTypeId -and $_.Tag.automationId -ceq $node.automationId })
     $name = if ($node.automationId -and $same.Count -eq 1) { '' } else { $node.name }
     if (!$node.automationId -or $same.Count -gt 1) {
+        if ($node.controlType -eq 'Edit') { throw '文本框需要唯一的 AutomationId，以免把输入内容写入定位条件。' }
         if (!$name -or @($same | Where-Object { $_.Tag.name -ceq $name }).Count -gt 1) { throw '控件定位不唯一，请选择其他控件。' }
     }
     $kind = $Action.SelectedItem.Tag
@@ -304,7 +305,7 @@ pkgtype(kind: "executable")
 }
 function Test-Export {
     if ($actions.Count -ne 2 -or $Source.Text -notmatch 'target2.invoke' -or $Source.Text -match 'fixture-secret') { throw 'GUI recording mismatch' }
-    $folder = "$PSScriptRoot/../_build/studio-export-$TestWindow"
+    $folder = "$TestRoot/studio-export-$TestWindow"
     Export-Project $folder
     Show-Status '已导出 MoonBit 项目。检查脚本后，在项目目录运行 moon run main。'
     $ui.UpdateLayout()
@@ -312,7 +313,7 @@ function Test-Export {
     $image.Render($ui.Content)
     $enc = [Windows.Media.Imaging.PngBitmapEncoder]::new()
     $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($image))
-    $out = [IO.File]::Create("$PSScriptRoot/../_build/studio-test.png")
+    $out = [IO.File]::Create("$TestRoot/studio-test.png")
     try { $enc.Save($out) } finally { $out.Dispose() }
     $script:ok = $true
     $ui.Close()

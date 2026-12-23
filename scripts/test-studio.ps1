@@ -1,4 +1,4 @@
-﻿param([switch]$WithGui)
+﻿param([switch]$WithGui, [switch]$Registry, [string]$Bundle)
 $ErrorActionPreference = 'Stop'
 Push-Location (Join-Path $PSScriptRoot '..')
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
@@ -26,7 +26,7 @@ function Start-Bridge([string]$options) {
     return [Diagnostics.Process]::Start($si)
 }
 try {
-    $bridge = (Resolve-Path '_build/native/release/build/cmd/bridge/bridge.exe').Path
+    $bridge = if ($Bundle) { (Resolve-Path "$Bundle/bridge.exe").Path } else { (Resolve-Path '_build/native/release/build/cmd/bridge/bridge.exe').Path }
     $script = (Resolve-Path 'fixtures/window.ps1').Path
     $fixture = Start-Process powershell.exe -ArgumentList "-NoProfile -STA -File ""$script"" -Ready ""$ready""" -WindowStyle Hidden -PassThru
     $timer = [Diagnostics.Stopwatch]::StartNew()
@@ -75,9 +75,19 @@ try {
     moon run "cmd/$token"
     if ($LASTEXITCODE -or $edit.Current.Value -cne $text -or $box.Current.ToggleState -ne 'On') { throw 'Replay failed' }
     Write-Output 'PASS compiled and replayed generated MoonBit, escaped Unicode and interpolation'
-    if ($WithGui) {
-        powershell.exe -NoProfile -STA -File ./tools/Studio.ps1 -TestWindow $hwnd
+    if ($WithGui -or $Registry) {
+        $studio = if ($Bundle) { "$Bundle/Studio.ps1" } else { './tools/Studio.ps1' }
+        $output = (Resolve-Path _build).Path
+        powershell.exe -NoProfile -STA -File $studio -TestWindow $hwnd -TestRoot $output
         if ($LASTEXITCODE) { throw 'GUI failed' }
+        if ($Registry) {
+            $project = "$output/studio-export-$hwnd"
+            moon -C $project check --deny-warn
+            if ($LASTEXITCODE) { throw 'Registry check failed' }
+            moon -C $project run main
+            if ($LASTEXITCODE) { throw 'Registry replay failed' }
+            Write-Output "PASS Registry replay $project"
+        }
     }
 } finally {
     foreach ($p in $rec,$gen) { if ($p -and !$p.HasExited) { $p.Kill() } }

@@ -29,7 +29,12 @@ fn main raise {
   assert_true(
     image.pixel(-1, 0) is None && image.pixel(image.region.width, 0) is None,
   )
-  let png = image.png()
+  let patch = image.crop({ ..image.region, width: 100, })
+  assert_true(image.locate(patch) == Some(patch.region))
+  let marked = image.outline(patch.region)
+  assert_true(marked.pixel(0, 0) == Some((255, 70, 40)))
+  assert_true(image.locate(marked) is None)
+  let png = marked.png()
   assert_true(
     png.length() > 32 &&
     png[0] == 137 &&
@@ -37,7 +42,7 @@ fn main raise {
     png[2] == 78 &&
     png[3] == 71,
   )
-  println("PASS element screen pixels and in-memory PNG")
+  println("PASS live template match, outline, screen pixels and in-memory PNG")
   let edit = win.unique(
     @uia.by(automation_id="editor", control_type=@uia.ControlEdit),
   )
