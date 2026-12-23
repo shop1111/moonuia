@@ -4,7 +4,9 @@
 
 **用 MoonBit 操作 Windows 桌面应用。** moonuia 通过 Windows UI Automation 访问控件树。你可以按 AutomationId 定位输入框，用控件自身的模式写入内容，调用按钮，再等待结果出现。适合桌面回归测试、无障碍检查和自动化工具开发。
 
-库采用 MoonBit Native 和 Windows SDK 自带的 COM 接口。运行库不依赖 Python、Node、PowerShell 服务或浏览器驱动。仓库另附只读命令行工具，可把应用窗口导出成有深度和节点上限的 JSON 树。
+库采用 MoonBit Native 和 Windows SDK 自带的 COM 接口。运行库不依赖 Python、Node、PowerShell 服务或浏览器驱动。[Windows x64 命令行工具](https://github.com/shop1111/moonuia/releases) 可直接列出窗口、导出 JSON 控件树或保存可见窗口区域的 PNG。
+
+**0.2.0** 增加四类事件订阅、真实键鼠输入、屏幕截图、文本范围、滚动、表格、多选与窗口变换。参阅[操作示例和能力对照](https://github.com/shop1111/moonuia/blob/main/docs/desktop.md)。
 
 ## 先运行一个只读示例
 
@@ -19,7 +21,7 @@ moon run examples/inspect
 
 输出形如 `Desktop children: 8, Window controls: 3`。数量随桌面变化。程序只统计顶层元素，不打印标题，不改动窗口。
 
-想验证写入和点击，运行 `./scripts/integration.ps1 -Release`。它短暂显示两个独立测试窗口并切换焦点，请在已登录、未锁屏的桌面上运行。测试会校验中文与表情读写、列表多选、滑块、延迟更新和窗口关闭。无需打开自己的文档。
+想验证写入和点击，运行 `./scripts/integration.ps1 -Release`。它会显示两个独立测试窗口、切换焦点、发送真实输入并临时保存测试窗口的 PNG。请在未锁屏的独立桌面上运行，期间不要移动鼠标或切换前台应用。脚本退出时清理临时截图。
 
 ## 在现有项目里安装
 
@@ -63,6 +65,22 @@ fn save() -> Unit raise @uia.UiaError {
 
 `wait_window` 取首个匹配的顶层元素。遇到同名窗口，用 `process_id` 缩小范围，或者用 `from_handle` 指定窗口。控件名称有时也会出现在内部文本节点上。对写入和点击使用 `unique`，遇到多项匹配会报告 `Ambiguous(n)`。可直接运行的完整流程见 [WPF 验证程序](https://github.com/shop1111/moonuia/blob/main/cmd/verify/main.mbt)。
 
+### 监听按钮事件
+
+订阅先于操作建立。应用未实现对应事件时，`next` 到期返回 `None`。示例只监听用户指定的窗口，不触发点击。
+
+```moonbit
+fn watch(window : @uia.Element) -> Unit raise @uia.UiaError {
+  let events = window.on_event(@uia.EventInvoked, capacity=16)
+  defer (events.close() catch { _ => () })
+  if events.next(timeout_ms=5000) is Some(event) {
+    println("Invoked in PID \{event.process_id}")
+  }
+}
+```
+
+在仓库中执行 `moon run examples/watch -- 123456` 或 `moon run examples/find_text -- 123456 查询词`，将句柄替换为目标窗口的十进制 HWND。后者只输出命中的屏幕区域和可用的光标信息。
+
 ## 用命令行探索控件树
 
 在仓库根目录执行以下命令。首条查询会显示本机顶层窗口的标题，请先确认输出适合当前环境。
@@ -87,11 +105,14 @@ if ($items.Count -eq 1) {
 | --- | --- |
 | `list` | 列出桌面直接子元素。支持组合 `--title`、`--pid` 和 `--process`。标题精确匹配，进程名含扩展名、忽略大小写 |
 | `dump` | 接受上述筛选条件，必须唯一匹配。也可单独用十进制 `--hwnd` |
+| `capture` | 同样要求唯一目标。用 `& $cli capture --hwnd 123456 --out window.png` 保存屏幕中该窗口的矩形。文件已存在时失败 |
 | `--view` | `control` 默认，另有 `raw` 和 `content` |
 | `--depth` / `--limit` | 根深度为 0，默认深度 3、最多 500 个节点，取值范围分别为 0–64 和 1–100000 |
 | `--redact` | 清空输出中的所有 name 字段。类名、进程名、AutomationId 等仍可能携带业务信息 |
 
-输出为单个 JSON 值。遍历通过 CacheRequest 批量读取每个节点的属性。节点含 `controlType`、`automationId`、`rect`（左、上、宽、高）、`runtimeId`、`enabled`、`offscreen` 和 `children` 等。HWND 用十进制字符串保存。若 `childrenComplete` 为 false，当前节点的子列表可能因上限而不完整。整棵树是逐步读取的，界面变化时可重试。快照不会调用 Value 或 Text 模式，密码控件名称始终为空。普通应用仍可能通过名称暴露内容。
+**截图包含肉眼可见的内容，也可能包含遮挡目标的其他窗口。** `--redact` 只对 list 和 dump 生效。capture 不支持像素脱敏，输出 JSON 记录路径和尺寸。
+
+dump 输出单个 JSON 值。遍历通过 CacheRequest 批量读取每个节点的属性。节点含 `controlType`、`automationId`、`rect`（左、上、宽、高）、`runtimeId`、`enabled`、`offscreen` 和 `children` 等。HWND 用十进制字符串保存。若 `childrenComplete` 为 false，当前节点的子列表可能因上限而不完整。整棵树是逐步读取的，界面变化时可重试。快照不会调用 Value 或 Text 模式，密码控件名称始终为空。普通应用仍可能通过名称暴露内容。
 
 失败时输出含 `error` 的 JSON 对象。退出码 1 表示系统或提供程序错误，2 表示参数无效，3 表示找不到目标，4 表示匹配不唯一。成功时返回 0。
 
@@ -105,6 +126,11 @@ if ($items.Count -eq 1) {
 | 树与缓存 | 三种 TreeWalker、`cache_request`、`find_all_cached`、`updated_cache`、`snapshot` |
 | 属性 | 名称、类别、框架、矩形、焦点、密码标记、帮助文本、运行时 ID。通用 `property` 支持字符串、整数、布尔值（0 或 1）、双精度数和 I4/R8 数组 |
 | 操作 | `supports` 探测能力。支持 Invoke、Value、Text 文档读取、Toggle、SelectionItem、ExpandCollapse、RangeValue、ScrollItem 和 Window 的常用操作 |
+| 事件 | `on_event`、`on_properties`、`on_structure`、`on_focus`，用 `next` 读取，`dropped` 检查丢弃数量，`close` 取消 |
+| 键鼠 | `activate`、`set_focus`、`hotkey`、`press`、`type_text`、`move_mouse`、`click`、`wheel`、`drag_to` |
+| 截图 | `capture`、`screenshot`、`pixel`、`png`、`save_png` |
+| 文本 | `document_range`、`text_selection`、`visible_ranges`、`caret_range`、`range_from_point`、`find`、`find_attribute`、`move_endpoint`、`select` |
+| 容器和窗口 | `selected_items`、`grid_size`、`cell`、`column_headers`、`scroll_to`、`scroll`、`move_to`、`resize`、`close_and_wait` |
 
 ## 使用边界与排障
 
@@ -112,7 +138,7 @@ if ($items.Count -eq 1) {
 - 从具体窗口开始搜索。桌面根节点只查直接子元素。隐藏窗口可能不在桌面列表里，已知句柄时直接使用 `from_handle`。某些受限进程无法查询可执行文件名，按进程名过滤会跳过它们。
 - `launch_and_wait` 跟踪新增的 HWND，适用于启动器和窗口分属不同进程的应用。只传可信命令行，带空格的可执行路径要加引号。若应用复用旧窗口或只新建标签页，可能超时。超时不会终止应用。
 - 等待时限只控制轮询，无法中断已进入的 COM 调用。出现 `UIA_E_ELEMENTNOTAVAILABLE` 时重新查找目标。控件模式由应用提供，遇到 `PatternNotSupported` 可先用 `supports` 判断。运行时 ID 只适合当前会话。
-- 当前版本面向 Windows x64 Native 客户端。没有事件订阅、全局键鼠注入、截图或 TextRange 编辑。受保护桌面以及未暴露无障碍信息的自绘内容可能无法访问。
+- 键鼠与截图建议在进程入口使用 `initialize(dpi_aware=true)`。真实输入要求目标处于前台，键盘还要求指定控件已获焦点。输入权限由 Windows 控制。窗口状态和焦点随时可能变化，执行后应读回结果。受保护桌面及未暴露无障碍信息的自绘内容可能无法访问。
 
 ## 开发与验证
 

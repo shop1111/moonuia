@@ -38,7 +38,25 @@ Use `@uia.wait_window(title="My Editor")` to wait for a top-level window. With m
 
 Use one client thread. Balance successful initializations with one shutdown each. The outermost shutdown invalidates all remaining handles on that thread. MTA is the default. DPI awareness is opt-in for the library and requested by the CLI. Caches are snapshots. Use `updated_cache` after a change. The polling timeout cannot interrupt a single slow COM call. Reacquire elements after the UI has been rebuilt.
 
-The available patterns depend on the target application. The library supports common operations on Invoke, Value, Text, Toggle, SelectionItem, ExpandCollapse, Window, RangeValue and ScrollItem. It does not simulate keystrokes or take screenshots. See the [API index](../uia/pkg.generated.mbti).
+## Desktop APIs in 0.2
+
+| Goal | Entry points |
+| --- | --- |
+| Observe a window | `on_event`, `on_structure`, `on_properties`, process-filtered `@uia.on_focus` |
+| Inspect a document | `document_range`, `text_selection`, `visible_ranges`, `caret_range`, `range_from_point` |
+| Search and manipulate spans | `find`, `find_attribute`, `clone`, `move_endpoint`, `align_endpoint`, `select`, `rectangles` |
+| Send keyboard input | `activate`, `set_focus`, `press`, `hotkey`, `type_text` |
+| Send mouse input | `move_mouse`, `click`, `wheel`, `drag_to` |
+| Read a grid or list | `grid_size`, `cell`, `column_headers`, `selected_items`, `scroll_to` |
+| Manage a native window | `move_to`, `resize`, `close_and_wait` |
+
+Run `moon run examples/watch -- 123456` to observe one Invoke event on a test window. Replace the number with a decimal HWND. Subscribe before triggering the action. Read via `next(timeout_ms=1000)` on the same MTA thread, check `dropped()` for overflow and call `close()` when finished. The default queue holds 64 events and discards the oldest on overflow. Property values may contain private data. Confirm the resulting state independently.
+
+Run `moon run examples/find_text -- 123456 query` to inspect text bounds without printing the document. Clone ranges before changing their endpoints. Some providers implement only part of a pattern. Use `err.is_unsupported()` to distinguish an unsupported operation from a missing match.
+
+For input and capture, request `initialize(dpi_aware=true)` before creating windows. The target must be in the foreground for input. Keyboard input also requires focus. Pass Windows virtual keys to `hotkey`, for example `edit.hotkey([@uia.KeyControl, 0x41])` to select all. Mouse offsets are local pixels. Dragging is limited to one foreground window. Do not share the desktop while sending input. Focus can change after validation.
+
+Run `moon run cmd/moonuia -- capture --hwnd 123456 --out window.png` to save visible pixels. The file must be new. Overlapping windows are included and images are never redacted. In code, use `element.screenshot()`, `@uia.capture(region=...)` or `@uia.capture()` for the virtual desktop. Images expose BGRA bytes, RGB samples and in-memory PNG encoding. See the [API index](../uia/pkg.generated.mbti).
 
 ## Verify
 

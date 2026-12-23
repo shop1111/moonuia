@@ -1,6 +1,6 @@
 name = "shop1111/moonuia"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.md"
 
@@ -14,4 +14,4 @@ supported_targets = [ "native" ]
 
 license = "Apache-2.0"
 
-description = "Windows UI Automation for MoonBit Native. Find controls, wait for state changes, execute UIA patterns and export cached JSON trees."
+description = "Windows desktop automation for MoonBit Native. UIA queries, events, text ranges, mouse and keyboard input, PNG capture and cached JSON trees."

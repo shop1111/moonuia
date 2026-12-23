@@ -33,7 +33,7 @@ extern "C" fn ffi_event_id(s : Subscription) -> FixedArray[Int32] = "moonuia_eve
 
 ///|
 /// An MTA subscription with one consumer on its creating thread.
-/// Keep the handle alive and use defer subscription.close() for deterministic removal.
+/// Keep the handle alive and call close() on its creating thread for deterministic removal.
 type Subscription
 
 ///|
