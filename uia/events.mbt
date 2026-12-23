@@ -20,11 +20,12 @@ extern "C" fn ffi_unsubscribe(s : Subscription) -> Unit = "moonuia_unsubscribe"
 extern "C" fn ffi_dropped(s : Subscription) -> Int64 = "moonuia_dropped"
 
 ///|
-#borrow(s, fields)
+#borrow(s, fields, order)
 extern "C" fn ffi_next_event(
   s : Subscription,
   timeout : Int32,
   fields : FixedArray[Int32],
+  order : FixedArray[Int64],
 ) -> String = "moonuia_next_event"
 
 ///|
@@ -35,6 +36,9 @@ extern "C" fn ffi_event_id(s : Subscription) -> FixedArray[Int32] = "moonuia_eve
 /// An MTA subscription with one consumer on its creating thread.
 /// Keep the handle alive and call close() on its creating thread for deterministic removal.
 type Subscription
+
+///|
+pub const KindSubscription : Int32 = 9
 
 ///|
 pub const EventInvoked : Int32 = 20009
@@ -78,6 +82,7 @@ pub struct Event {
   control_type : Int32
   runtime_id : FixedArray[Int32]
   callback_thread : Int32
+  sequence : Int64
 }
 
 ///|
@@ -184,7 +189,8 @@ pub fn Subscription::next(
     raise InvalidArgument("negative event timeout")
   }
   let fields = FixedArray::make(6, 0)
-  let automation_id = ffi_next_event(self, timeout_ms, fields)
+  let order = FixedArray::make(1, 0L)
+  let automation_id = ffi_next_event(self, timeout_ms, fields, order)
   check("WaitForSingleObject")
   if fields[0] == 0 {
     return None
@@ -205,6 +211,7 @@ pub fn Subscription::next(
     process_id: fields[2],
     control_type: fields[3],
     callback_thread: fields[5],
+    sequence: order[0],
   })
 }
 

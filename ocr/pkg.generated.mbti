@@ -1,0 +1,26 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "shop1111/moonuia/ocr"
+
+import {
+  "shop1111/moonuia/uia",
+}
+
+// Values
+pub async fn recognize(@uia.Screenshot, language? : String) -> Recognition
+
+// Errors
+
+// Types and methods
+pub struct Recognition {
+  text : String
+  words : Array[Word]
+}
+
+pub struct Word {
+  text : String
+  bounds : @uia.Region
+}
+
+// Type aliases
+
+// Traits

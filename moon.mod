@@ -1,6 +1,6 @@
 name = "shop1111/moonuia"
 
-version = "0.2.0"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -14,4 +14,8 @@ supported_targets = [ "native" ]
 
 license = "Apache-2.0"
 
-description = "Windows desktop automation for MoonBit Native. UIA queries, events, text ranges, mouse and keyboard input, PNG capture and cached JSON trees."
+description = "Windows desktop automation for MoonBit Native. Inspect controls, record MoonBit scripts, consume UIA events asynchronously, drive input, match screenshots and recognize text."
+
+import {
+  "moonbitlang/async@0.22.11",
+}

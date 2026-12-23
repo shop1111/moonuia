@@ -1,0 +1,8 @@
+import {
+  "shop1111/moonuia/uia",
+  "shop1111/moonuia/ocr" @engine,
+  "moonbitlang/async/fs",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")

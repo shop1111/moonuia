@@ -6,6 +6,7 @@ enum { EV_AUTO, EV_PROPERTY, EV_STRUCTURE, EV_FOCUS };
 typedef struct {
   int id, detail, pid, control;
   DWORD thread;
+  int64_t sequence;
   BSTR automation_id;
   VARIANT value;
   SAFEARRAY *runtime_id;
@@ -69,6 +70,8 @@ SINK_METHODS(prop, IUIAutomationPropertyChangedEventHandler)
 SINK_METHODS(tree, IUIAutomationStructureChangedEventHandler)
 SINK_METHODS(focus, IUIAutomationFocusChangedEventHandler)
 
+static volatile LONG64 delivery_order;
+
 static HRESULT enqueue_event(event_sink *s, IUIAutomationElement *sender, int id,
                              int detail, VARIANT *value, SAFEARRAY *child_id) {
   event_record rec = {0};
@@ -107,6 +110,7 @@ static HRESULT enqueue_event(event_sink *s, IUIAutomationElement *sender, int id
     s->count--;
     s->dropped++;
   }
+  rec.sequence = InterlockedIncrement64(&delivery_order);
   s->queue[(s->head+s->count)%s->capacity] = rec;
   s->count++;
   SetEvent(s->ready);
@@ -199,7 +203,7 @@ int64_t moonuia_dropped(void *r) {
 }
 
 // One reader on the registering thread. Reset the event under the producer's lock.
-moonbit_string_t moonuia_next_event(void *r, int timeout, int32_t *fields) {
+moonbit_string_t moonuia_next_event(void *r, int timeout, int32_t *fields, int64_t *order) {
   event_sink *s = (event_sink *)PTR(r);
   g_last_hr = S_OK;
   if (!s) g_last_hr = E_POINTER;
@@ -211,6 +215,7 @@ moonbit_string_t moonuia_next_event(void *r, int timeout, int32_t *fields) {
       s->head = (s->head+1)%s->capacity;
       if (--s->count == 0) ResetEvent(s->ready);
       ReleaseSRWLockExclusive(&s->lock);
+      order[0] = rec.sequence;
       fields[0] = rec.id;
       fields[1] = rec.detail;
       fields[2] = rec.pid;

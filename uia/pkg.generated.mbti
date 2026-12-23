@@ -165,6 +165,8 @@ pub const KindElement : Int32 = 0
 
 pub const KindPattern : Int32 = 5
 
+pub const KindSubscription : Int32 = 9
+
 pub const PatternExpandCollapse : Int32 = 10005
 
 pub const PatternGrid : Int32 = 10006
@@ -458,6 +460,7 @@ pub struct Event {
   control_type : Int32
   runtime_id : FixedArray[Int32]
   callback_thread : Int32
+  sequence : Int64
 }
 
 pub(all) enum EventKind {
@@ -505,6 +508,10 @@ pub struct Screenshot {
   region : Region
   bgra : Bytes
 }
+pub fn Screenshot::crop(Self, Region) -> Self raise UiaError
+pub fn Screenshot::from_bgra(Region, Bytes) -> Self raise UiaError
+pub fn Screenshot::locate(Self, Self, tolerance? : Int32) -> Region? raise UiaError
+pub fn Screenshot::outline(Self, Region, rgb? : (Byte, Byte, Byte), thickness? : Int32) -> Self raise UiaError
 pub fn Screenshot::pixel(Self, Int32, Int32) -> (Int32, Int32, Int32)?
 pub fn Screenshot::png(Self) -> Bytes raise UiaError
 pub fn Screenshot::save_png(Self, String) -> Unit raise UiaError

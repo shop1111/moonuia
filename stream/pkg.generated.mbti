@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "shop1111/moonuia/stream"
+
+import {
+  "shop1111/moonuia/uia",
+}
+
+// Values
+pub async fn consume(@uia.Subscription, async (@uia.Event) -> Bool, interval_ms? : Int32) -> Unit
+
+pub async fn next(@uia.Subscription, timeout_ms? : Int32, interval_ms? : Int32) -> @uia.Event?
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits
