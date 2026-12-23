@@ -87,10 +87,13 @@ fn main raise {
   first.select()
   second.scroll_into_view()
   second.add_to_selection()
+  let choices = win.unique(@uia.by(automation_id="choices"))
+  assert_eq(choices.selected_items().length(), 2)
   assert_true(first.is_selected() && second.is_selected())
   first.remove_from_selection()
   assert_false(first.is_selected())
   assert_true(second.is_selected())
+  verify_containers(win, choices, second)
   println("PASS Toggle, unsupported pattern, SelectionItem and ScrollItem")
   let combo = win.unique(@uia.by(automation_id="options"))
   combo.expand()
@@ -121,11 +124,20 @@ fn main raise {
   assert_eq(before.updated_cache(cache).cached_name(), "Applied")
   win.wait_gone(@uia.by(name="Waiting"), timeout_ms=0)
   println("PASS Invoke, delayed wait, disambiguation and cache refresh")
-  win.close_window()
-  @uia.root().wait_gone(
-    @uia.by(name=title, process_id=pid),
-    scope=@uia.TreeScopeChildren,
+  let partial = @uia.str_condition(
+    @uia.PropName,
+    "pPlIe",
+    ignore_case=true,
+    substring=true,
   )
+  assert_true(win.unique(partial).same(result))
+  let original = win.bounds()
+  win.move_to(original.x + 12, original.y + 12)
+  @uia.wait_until(() => win.bounds().x != original.x)
+  win.resize(original.width + 20, original.height + 10)
+  @uia.wait_until(() => win.bounds().width != original.width)
+  println("PASS partial name matching and window move/resize")
+  win.close_and_wait()
   println("PASS Window.Close")
   verify_classic(pid)
 }

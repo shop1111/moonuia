@@ -17,9 +17,13 @@ fn verify_classic(run_id : Int32) -> Unit raise {
   assert_eq(edit.value(), "original")
   edit.set_value("中文 📝")
   assert_eq(edit.value(), "中文 📝")
+  if edit.supports(@uia.PatternText) {
+    let range = edit.document_range()
+    assert_true(range.find("中文") is Some(_))
+    println("PASS Win32 TextPattern")
+  }
   win.unique(@uia.by(control_type=@uia.ControlButton, name="Update")).invoke()
   @uia.wait_until(() => edit.value() == "updated")
-  win.close_window()
-  @uia.root().wait_gone(@uia.by(name=title), scope=@uia.TreeScopeChildren)
+  win.close_and_wait()
   println("PASS delegated launch, Win32 Edit, Button and window cleanup")
 }

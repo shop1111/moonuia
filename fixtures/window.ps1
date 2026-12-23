@@ -3,13 +3,13 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName PresentationFramework
 [xml]$markup = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        Title="moonuia fixture $PID" Width="360" Height="460"
+        Title="moonuia fixture $PID" Width="380" Height="530"
         WindowStartupLocation="CenterScreen" Topmost="True">
   <StackPanel Name="panel" Margin="15">
     <TextBox AutomationProperties.AutomationId="editor" AutomationProperties.Name="Message" Text="hello"/>
     <PasswordBox AutomationProperties.AutomationId="secret" Password="fixture-secret"/>
     <CheckBox AutomationProperties.AutomationId="notify" Content="Notify"/>
-    <ListBox SelectionMode="Multiple" Height="66">
+    <ListBox Name="choices" SelectionMode="Multiple" Height="66">
       <ListBoxItem AutomationProperties.AutomationId="first" Content="Alpha"/>
       <ListBoxItem AutomationProperties.AutomationId="second" Content="Beta"/>
     </ListBox>
@@ -21,12 +21,22 @@ Add-Type -AssemblyName PresentationFramework
     <Button Name="change" Content="Add child"/>
     <TextBlock Name="swatch" Height="32" Background="#2368AB" Text="Capture test"/>
     <TextBlock Name="pointer" Text="Ready"/>
+    <DataGrid Name="orders" AutoGenerateColumns="True" IsReadOnly="True" Height="92"
+              CanUserAddRows="False" HeadersVisibility="Column"/>
   </StackPanel>
 </Window>
 "@
 $window = [Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($markup))
 $result = $window.FindName('result')
 $panel = $window.FindName('panel')
+$choices = $window.FindName('choices')
+foreach ($n in 3..14) { [void]$choices.Items.Add("Choice $n") }
+$table = [Data.DataTable]::new()
+[void]$table.Columns.Add('Product')
+[void]$table.Columns.Add('Count')
+[void]$table.Rows.Add('Pencil','4')
+[void]$table.Rows.Add('Notebook','6')
+$window.FindName('orders').ItemsSource = $table.DefaultView
 $swatch = $window.FindName('swatch')
 $pointer = $window.FindName('pointer')
 $swatch.Add_MouseWheel({ param($sender,$eventArgs) $pointer.Text = "Wheel $($eventArgs.Delta)" })

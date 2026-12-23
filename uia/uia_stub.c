@@ -403,7 +403,7 @@ void *moonuia_cond_int(int32_t prop, int32_t value) {
   return wrap(c, K_COND);
 }
 
-void *moonuia_cond_str(int32_t prop, moonbit_string_t value) {
+void *moonuia_cond_str(int32_t prop, moonbit_string_t value, int flags) {
   if (!g_uia) return invalid(K_COND);
   IUIAutomationCondition *c = NULL;
   VARIANT v;
@@ -411,7 +411,7 @@ void *moonuia_cond_str(int32_t prop, moonbit_string_t value) {
   v.vt = VT_BSTR;
   v.bstrVal = mbt_to_bstr(value);
   if (!v.bstrVal) { g_last_hr = E_OUTOFMEMORY; return wrap(NULL, K_COND); }
-  g_last_hr = IUIAutomation_CreatePropertyCondition(g_uia, (PROPERTYID)prop, v, &c);
+  g_last_hr = IUIAutomation_CreatePropertyConditionEx(g_uia, (PROPERTYID)prop, v, flags, &c);
   VariantClear(&v);
   return wrap(c, K_COND);
 }
@@ -536,6 +536,11 @@ moonbit_string_t moonuia_value_get(void *pat) {
 int32_t moonuia_window_close(void *pat) {
   IUIAutomationWindowPattern *p = (IUIAutomationWindowPattern *)((moonuia_ref *)pat)->p;
   return g_last_hr = p ? IUIAutomationWindowPattern_Close(p) : E_POINTER;
+}
+
+int32_t moonuia_window_owned(int64_t hwnd, int32_t pid) {
+  DWORD owner = 0;
+  return GetWindowThreadProcessId((HWND)(intptr_t)hwnd,&owner) && owner == (DWORD)pid;
 }
 
 // A wrapper holding NULL, used where the API takes an optional COM object.
@@ -754,3 +759,4 @@ moonbit_string_t moonuia_document_text(void *r, int32_t limit) {
 #include "events.h"
 #include "capture.h"
 #include "input.h"
+#include "containers.h"

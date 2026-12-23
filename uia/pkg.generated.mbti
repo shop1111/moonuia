@@ -167,19 +167,31 @@ pub const KindPattern : Int32 = 5
 
 pub const PatternExpandCollapse : Int32 = 10005
 
+pub const PatternGrid : Int32 = 10006
+
+pub const PatternGridItem : Int32 = 10007
+
 pub const PatternInvoke : Int32 = 10000
 
 pub const PatternRangeValue : Int32 = 10003
 
+pub const PatternScroll : Int32 = 10004
+
 pub const PatternScrollItem : Int32 = 10017
 
+pub const PatternSelection : Int32 = 10001
+
 pub const PatternSelectionItem : Int32 = 10010
+
+pub const PatternTable : Int32 = 10012
 
 pub const PatternText : Int32 = 10014
 
 pub const PatternText2 : Int32 = 10024
 
 pub const PatternToggle : Int32 = 10015
+
+pub const PatternTransform : Int32 = 10016
 
 pub const PatternValue : Int32 = 10002
 
@@ -291,7 +303,7 @@ pub fn spawn(String) -> Int32 raise UiaError
 
 pub fn stats(Int32) -> Stats
 
-pub fn str_condition(Int32, String) -> Condition raise UiaError
+pub fn str_condition(Int32, String, ignore_case? : Bool, substring? : Bool) -> Condition raise UiaError
 
 pub fn true_condition() -> Condition raise UiaError
 
@@ -317,6 +329,14 @@ pub impl Show for UiaError
 // Types and methods
 type CacheRequest
 
+#derive(Eq, @debug.Debug)
+pub struct CellPosition {
+  row : Int32
+  column : Int32
+  row_span : Int32
+  column_span : Int32
+}
+
 type Condition
 
 type Element
@@ -333,11 +353,15 @@ pub fn Element::cached_native_window_handle(Self) -> Int64 raise UiaError
 pub fn Element::cached_process_id(Self) -> Int32 raise UiaError
 pub fn Element::cached_rect(Self) -> FixedArray[Double] raise UiaError
 pub fn Element::caret_range(Self) -> (TextRange, Bool) raise UiaError
+pub fn Element::cell(Self, Int32, Int32) -> Self raise UiaError
+pub fn Element::cell_position(Self) -> CellPosition raise UiaError
 pub fn Element::class_name(Self) -> String raise UiaError
 pub fn Element::click(Self, button? : MouseButton, double_click? : Bool, offset? : (Int32, Int32)) -> Unit raise UiaError
 pub fn Element::clickable_point(Self) -> (Int32, Int32)? raise UiaError
+pub fn Element::close_and_wait(Self, timeout_ms? : Int32) -> Unit raise UiaError
 pub fn Element::close_window(Self) -> Unit raise UiaError
 pub fn Element::collapse(Self) -> Unit raise UiaError
+pub fn Element::column_headers(Self) -> Array[Self] raise UiaError
 pub fn Element::com_refcount(Self) -> Int32
 pub fn Element::control_type(Self) -> Int32 raise UiaError
 pub fn Element::document_range(Self) -> TextRange raise UiaError
@@ -349,6 +373,7 @@ pub fn Element::find_all(Self, Int32, Condition) -> Array[Self] raise UiaError
 pub fn Element::find_all_cached(Self, Int32, Condition, CacheRequest) -> Array[Self] raise UiaError
 pub fn Element::find_first(Self, Int32, Condition) -> Self? raise UiaError
 pub fn Element::framework_id(Self) -> String raise UiaError
+pub fn Element::grid_size(Self) -> (Int32, Int32) raise UiaError
 pub fn Element::has_keyboard_focus(Self, cached? : Bool) -> Bool raise UiaError
 pub fn Element::help_text(Self, cached? : Bool) -> String raise UiaError
 pub fn Element::hotkey(Self, Array[Int32]) -> Unit raise UiaError
@@ -362,6 +387,7 @@ pub fn Element::is_released(Self) -> Bool
 pub fn Element::is_selected(Self) -> Bool raise UiaError
 pub fn Element::localized_control_type(Self, cached? : Bool) -> String raise UiaError
 pub fn Element::move_mouse(Self, offset? : (Int32, Int32)) -> Unit raise UiaError
+pub fn Element::move_to(Self, Int32, Int32) -> Unit raise UiaError
 pub fn Element::name(Self) -> String raise UiaError
 pub fn Element::native_window_handle(Self) -> Int64 raise UiaError
 pub fn Element::on_event(Self, Int32, scope? : Int32, capacity? : Int32) -> Subscription raise UiaError
@@ -379,11 +405,17 @@ pub fn Element::range_value(Self) -> Double raise UiaError
 pub fn Element::rect(Self) -> FixedArray[Double] raise UiaError
 pub fn Element::release(Self) -> Unit
 pub fn Element::remove_from_selection(Self) -> Unit raise UiaError
+pub fn Element::resize(Self, Int32, Int32) -> Unit raise UiaError
+pub fn Element::row_headers(Self) -> Array[Self] raise UiaError
 pub fn Element::runtime_id(Self) -> FixedArray[Int32] raise UiaError
 pub fn Element::same(Self, Self) -> Bool
 pub fn Element::screenshot(Self) -> Screenshot raise UiaError
+pub fn Element::scroll(Self, horizontal? : ScrollAmount, vertical? : ScrollAmount) -> Unit raise UiaError
 pub fn Element::scroll_into_view(Self) -> Unit raise UiaError
+pub fn Element::scroll_state(Self) -> ScrollState raise UiaError
+pub fn Element::scroll_to(Self, horizontal? : Double, vertical? : Double) -> Unit raise UiaError
 pub fn Element::select(Self) -> Unit raise UiaError
+pub fn Element::selected_items(Self) -> Array[Self] raise UiaError
 pub fn Element::set_focus(Self) -> Unit raise UiaError
 pub fn Element::set_range_value(Self, Double) -> Unit raise UiaError
 pub fn Element::set_value(Self, String) -> Unit raise UiaError
@@ -466,6 +498,23 @@ pub struct Screenshot {
 pub fn Screenshot::pixel(Self, Int32, Int32) -> (Int32, Int32, Int32)?
 pub fn Screenshot::png(Self) -> Bytes raise UiaError
 pub fn Screenshot::save_png(Self, String) -> Unit raise UiaError
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ScrollAmount {
+  PageBack
+  StepBack
+  NoScroll
+  PageForward
+  StepForward
+}
+
+#derive(@debug.Debug)
+pub struct ScrollState {
+  horizontal : Double?
+  vertical : Double?
+  view_width : Double
+  view_height : Double
+}
 
 pub struct Stats {
   created : Int64

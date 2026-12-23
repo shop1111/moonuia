@@ -35,17 +35,29 @@ fn verify_input(
   @uia.wait_until(() => edit.value() == "")
   println("PASS focus guard, physical Unicode input, Ctrl+A, Backspace")
   box.click()
-  @uia.wait_until(() => box.toggle_state() is On)
+  @uia.wait_until(() => box.toggle_state() is On) catch {
+    err => fail("check failed, state=\{pointer.name()}, error=\{err}")
+  }
   box.click()
-  @uia.wait_until(() => box.toggle_state() is Off)
+  @uia.wait_until(() => box.toggle_state() is Off) catch {
+    err => fail("uncheck failed, state=\{pointer.name()}, error=\{err}")
+  }
   swatch.move_mouse(offset=(20, 10))
   let bounds = swatch.bounds()
-  @uia.wait_until(() => @uia.cursor_position() == (bounds.x + 20, bounds.y + 10))
+  @uia.wait_until(() => @uia.cursor_position() == (bounds.x + 20, bounds.y + 10)) catch {
+    err => fail("cursor failed, state=\{pointer.name()}, error=\{err}")
+  }
   swatch.click(offset=(20, 10), double_click=true)
-  @uia.wait_until(() => pointer.name() == "Double click")
+  @uia.wait_until(() => pointer.name() == "Double click") catch {
+    err => fail("double click failed, state=\{pointer.name()}, error=\{err}")
+  }
   swatch.wheel(-2)
-  @uia.wait_until(() => pointer.name() == "Wheel -240")
+  @uia.wait_until(() => pointer.name() == "Wheel -240") catch {
+    err => fail("wheel failed, state=\{pointer.name()}, error=\{err}")
+  }
   swatch.drag_to(swatch, from=(10, 10), to=(160, 10))
-  @uia.wait_until(() => pointer.name() == "Dragged")
+  @uia.wait_until(() => pointer.name() == "Dragged") catch {
+    err => fail("drag failed, state=\{pointer.name()}, error=\{err}")
+  }
   println("PASS checked mouse movement, clicks, double click, wheel and drag")
 }

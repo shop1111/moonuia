@@ -44,6 +44,28 @@ pub fn Element::close_window(self : Element) -> Unit raise UiaError {
 }
 
 ///|
+extern "C" fn ffi_window_owned(hwnd : Int64, pid : Int32) -> Bool = "moonuia_window_owned"
+
+///|
+/// Close a native window and wait for its HWND to disappear or change owners.
+/// A modal save prompt can keep the window alive until the timeout.
+pub fn Element::close_and_wait(
+  self : Element,
+  timeout_ms~ : Int32 = 5000,
+) -> Unit raise UiaError {
+  if timeout_ms < 0 {
+    raise InvalidArgument("negative close timeout")
+  }
+  let hwnd = self.native_window_handle()
+  let pid = self.process_id()
+  if hwnd == 0L || !ffi_window_owned(hwnd, pid) {
+    raise NotFound("live native window")
+  }
+  self.close_window()
+  wait_until(() => !ffi_window_owned(hwnd, pid), timeout_ms~)
+}
+
+///|
 pub const PatternRangeValue : Int32 = 10003
 
 ///|

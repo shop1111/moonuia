@@ -90,7 +90,11 @@ extern "C" fn ffi_cond_int(prop : Int32, value : Int32) -> Condition = "moonuia_
 
 ///|
 #borrow(value)
-extern "C" fn ffi_cond_str(prop : Int32, value : String) -> Condition = "moonuia_cond_str"
+extern "C" fn ffi_cond_str(
+  prop : Int32,
+  value : String,
+  flags : Int32,
+) -> Condition = "moonuia_cond_str"
 
 ///|
 #borrow(a, b)

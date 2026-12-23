@@ -423,8 +423,16 @@ pub fn int_condition(prop : Int32, value : Int32) -> Condition raise UiaError {
 }
 
 ///|
-pub fn str_condition(prop : Int32, value : String) -> Condition raise UiaError {
-  let c = ffi_cond_str(prop, value)
+/// Use UIA string comparison flags. Exact case-sensitive matches are the default.
+pub fn str_condition(
+  prop : Int32,
+  value : String,
+  ignore_case~ : Bool = false,
+  substring~ : Bool = false,
+) -> Condition raise UiaError {
+  let flags = (if ignore_case { 1 } else { 0 }) +
+    (if substring { 2 } else { 0 })
+  let c = ffi_cond_str(prop, value, flags)
   check("CreatePropertyCondition(\{prop})")
   c
 }
